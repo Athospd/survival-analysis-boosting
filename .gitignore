@@ -1,0 +1,10 @@
+# targets store (regenerable; metadata included for now)
+_targets/
+
+# Rendered report outputs
+report/*.html
+report/*_files/
+
+# R session debris
+.Rhistory
+.RData

@@ -1,0 +1,33 @@
+---
+title: "Methodology"
+format: html
+---
+
+# Methodology
+
+Skeleton stub (Phase A Step 1). The full methodology text (simulation
+design, two-date calendar, split, label construction, metrics) is
+written up in `PLAN.md`; this report renders the operative parameters
+directly from the pipeline so the document can never drift from the
+configuration actually run.
+
+```{r}
+params <- targets::tar_read(plan_params)
+print(params[c("origination_months", "train_cutoff", "obs_end_date", "horizons")])
+targets::tar_read(scenario_grid)
+```
+
+## Design summary
+
+- **Hypothesis:** `LR < XGB(binary) ?⋛? CoxPH < XGB(survival:cox)` --
+  which dominates, target framing (survival vs. fixed-horizon binary)
+  or algorithm choice (boosting vs. linear)?
+- **Two-date calendar:** models are trained/scored as of
+  `train_cutoff = 48` and see only outcomes observable by then;
+  Months 49-84 (`obs_end_date = 84`) are reserved exclusively for
+  grading test predictions.
+- **Split:** out-of-time by origination -- train months 1-36,
+  test months 37-48 (deliberately unseasoned in the training view).
+- **Horizons:** 6, 12, 24, 36 months.
+- **TODO:** expand with the simulation/adapter/label/metric details
+  as Steps 2-9 land.

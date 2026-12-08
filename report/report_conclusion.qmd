@@ -1,0 +1,26 @@
+---
+title: "Conclusion"
+format: html
+---
+
+# Conclusion
+
+Skeleton stub (Phase A Step 1). Written in Step 10, once results exist.
+**This report must explicitly address the hypothesis ordering:**
+
+```{r}
+cat("LR < XGB(binary) ?⋛? CoxPH < XGB(survival:cox)\n")
+params <- targets::tar_read(plan_params)
+cat("Graded at horizons:", paste(params$horizons, collapse = ", "), "months\n")
+```
+
+## To be answered
+
+- Does traditional XGBoost (binary) beat CoxPH, or does target
+  framing (survival) beat algorithm choice?
+- Where does the ordering flip (or not) across censoring rates,
+  nonlinearity levels, and horizons?
+- Does the binary label-construction choice (exclude vs. code-as-0)
+  change the conclusion?
+- TODO (Step 10): answer the above from the results; do not carry
+  any of this text into Phase B (real data) conclusions unexamined.

@@ -1,0 +1,26 @@
+---
+title: "EDA (Phase A -- simulated data)"
+format: html
+---
+
+# Exploratory data analysis
+
+Skeleton stub (Phase A Step 1). Populated in Step 4, on simulated data,
+once the simulation generator (Step 2) and adapter (Step 3) exist.
+
+```{r}
+targets::tar_read(scenario_grid)
+params <- targets::tar_read(plan_params)
+print(params)
+```
+
+## Planned contents
+
+- Distributions of the business parameters (`amount_limit`,
+  `utilization_ratio` / `amount_lend`, `installments`, `grace_days`) by
+  scenario, and their correlation with the latent risk factor.
+- Event/prepayment/maturity mix and follow-up distribution in the
+  training view (censored at Month 48) vs. the evaluation view
+  (observed to Month 84).
+- TODO (Step 4): add tables/plots and sanity checks against the
+  known data-generating parameters.

@@ -1,0 +1,25 @@
+---
+title: "Results"
+format: html
+---
+
+# Results
+
+Skeleton stub (Phase A Step 1). Populated in Step 10, after the
+simulation (Steps 2-3), split/labels (Steps 5-6), models (Steps 7-8),
+and metrics (Step 9) targets exist.
+
+```{r}
+targets::tar_read(scenario_grid)
+```
+
+## Planned contents
+
+- One AUC/KS/Brier comparison table per horizon (4 models x 2 binary
+  label-construction variants, plus the oracle reference column,
+  Phase A only), all scored against the shared test population using
+  Month-84 ground truth.
+- Summary across horizons and across the 9-scenario grid
+  (3 censoring/prepayment rates x 3 nonlinearity levels).
+- The unseasoned-vintage test slice examined separately -- the
+  clearest demonstration of the target-framing advantage.
