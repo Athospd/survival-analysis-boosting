@@ -1,0 +1,194 @@
+---
+title: "Training vs Evaluation Views (Month 48 / Month 84)"
+format: html
+execute:
+  warning: false
+  message: false
+---
+
+# Training view vs evaluation view
+
+The adapter (Phase A Step 3) emits the same simulated loans under two
+calendar caps. The **training view** (capped at `train_cutoff = 48`) is
+the only view model fitting and tuning may touch — it is what is
+knowable when a model is trained and scores loans at Month 48. The
+**evaluation view** (observed to `obs_end_date = 84`) retains
+Months 49–84 outcomes exclusively for grading test predictions. This
+report quantifies the difference from the pipeline's own outputs.
+
+```{r}
+targets::tar_source()
+library(ggplot2)
+
+params <- targets::tar_read(plan_params)
+training <- targets::tar_read(adapted_training_all)
+evaluation <- targets::tar_read(adapted_evaluation_all)
+
+design <- data.frame(
+  setting = c("Origination months", "Train cohorts", "Test cohorts",
+              "train_cutoff (training cap)", "obs_end_date (grading cap)",
+              "Horizons (months)", "Loans per scenario", "Scenarios"),
+  value = c(
+    paste(min(params$origination_months), "-", max(params$origination_months)),
+    paste(min(params$train_months), "-", max(params$train_months)),
+    paste(min(params$test_months), "-", max(params$test_months)),
+    params$train_cutoff,
+    params$obs_end_date,
+    paste(params$horizons, collapse = ", "),
+    params$n_loans_per_scenario,
+    paste0(nrow(targets::tar_read(scenario_grid)), " (see scenario grid)")
+  )
+)
+knitr::kable(design, caption = "Two-date design (from plan_params)")
+```
+
+## Fixed schema
+
+Both views share one schema; only `observation_end`, `followup_months`,
+`event_time`, `event_status`, and `event_indicator` differ by cap.
+
+```{r}
+role <- ifelse(grepl("^oracle_", colnames(training)), "oracle (grading reference, never a feature)",
+        ifelse(colnames(training) %in% c("event_time", "event_status", "event_indicator"), "outcome (view-specific)",
+        ifelse(colnames(training) %in% c("observation_end", "followup_months"), "view provenance",
+        ifelse(colnames(training) %in% c("amount_limit", "amount_lend", "utilization_ratio", "grace_days"), "model feature",
+               "identifier / provenance"))))
+knitr::kable(data.frame(column = colnames(training), role = role),
+             caption = "Adapted schema (training view columns)")
+```
+
+No DGP-internal columns (`latent_*`, `lp_*`, raw continuous times) are
+present in either view — the adapter drops them after deriving the
+caps and the oracle columns.
+
+## Follow-up windows
+
+For a loan originated in month $m$, follow-up is $48 - m$ months in the
+training view and $84 - m$ in the evaluation view:
+
+```{r}
+m <- c(1, 12, 24, 36, 37, 48)
+follow <- data.frame(
+  origination_month = m,
+  cohort = ifelse(m %in% params$train_months, "train", "test"),
+  training_followup = params$train_cutoff - m,
+  evaluation_followup = params$obs_end_date - m
+)
+knitr::kable(follow, caption = "Follow-up (months) by origination month and view")
+```
+
+Month-48 test originations have **zero** training follow-up (all such
+loans are `censored` at `event_time = 0` in the training view and never
+enter fitting); the same loans have 36 months of grading follow-up —
+exactly the maximum horizon.
+
+## Status mix: how much the cap hides
+
+```{r}
+mix <- rbind(
+  status_by_cohort_table(training, params, "training (48)"),
+  status_by_cohort_table(evaluation, params, "evaluation (84)")
+)
+wide <- reshape(mix[, c("view", "cohort", "event_status", "share")],
+                idvar = c("view", "cohort"), timevar = "event_status",
+                direction = "wide")
+colnames(wide) <- sub("share\\.", "", colnames(wide))
+knitr::kable(wide, digits = 3,
+             caption = "Event-status shares by view and cohort")
+```
+
+The trap is visible in the test cohort: in the training view most test
+loans are still calendar-censored (their outcomes are mostly in
+Months 49-84), while in the evaluation view the same loans resolve
+into default/prepaid/matured. Train cohorts are less affected because
+their follow-up at Month 48 is longer.
+
+```{r}
+by_month <- rbind(
+  default_share_by_month(training, params, "training (48)"),
+  default_share_by_month(evaluation, params, "evaluation (84)")
+)
+ggplot(by_month, aes(origination_month, default_share, colour = view)) +
+  geom_line(linewidth = 0.8) +
+  geom_vline(xintercept = 36.5, linetype = "dashed", colour = "grey40") +
+  labs(x = "Origination month (dashed line: train | test split)",
+       y = "Observed default share",
+       colour = NULL,
+       title = "Observed defaults collapse toward recent vintages in the training view only") +
+  theme_minimal()
+```
+
+## Cross-view reconciliation
+
+Loans whose outcome was already observable by Month 48 must look
+identical in both views; loans censored at Month 48 in training should
+resolve in evaluation. Both hold exactly:
+
+```{r}
+mismatches <- cross_view_mismatches(training, evaluation)
+resolution <- censored_resolution_table(training, evaluation)
+resolution$share <- resolution$n / sum(resolution$n)
+cat(sprintf("Cross-view mismatches among loans observed by Month 48: %d\n", mismatches))
+knitr::kable(resolution, digits = 3,
+             caption = "What Month-48-censored training loans become by Month 84 (evaluation view)")
+```
+
+## Leakage checks (computed on the masked outputs)
+
+```{r}
+checks <- data.frame(
+  check = c(
+    "rows with event_time > followup_months (either view)",
+    "DGP-internal columns in schema (either view)",
+    "oracle_S_h outside [0,1] or increasing in h",
+    "cross-view mismatches for loans seen by Month 48"
+  ),
+  violations = c(
+    sum(training$event_time > training$followup_months) +
+      sum(evaluation$event_time > evaluation$followup_months),
+    sum(grepl("latent|lp_|raw_cont|prepay_time", colnames(training))) +
+      sum(grepl("latent|lp_|raw_cont|prepay_time", colnames(evaluation))),
+    {
+      bad <- 0L
+      for (d in list(training, evaluation)) {
+        mat <- as.matrix(d[, paste0("oracle_S_", params$horizons)])
+        bad <- bad + sum(mat < 0 | mat > 1) + sum(diff(t(mat)) > 1e-12)
+      }
+      bad
+    },
+    mismatches
+  )
+)
+knitr::kable(checks, caption = "Leakage/consistency checks on the adapted views (all must be 0)")
+```
+
+## Oracle column preview
+
+The oracle `S(h|x)` is not view-dependent. As a descriptive check, its
+Month-36 values separate evaluation-view outcomes strongly:
+
+```{r}
+oracle_preview <- data.frame(
+  event_status_evaluation = c("default", "prepaid", "matured", "censored"),
+  mean_oracle_S_36 = vapply(
+    c("default", "prepaid", "matured", "censored"),
+    function(st) mean(evaluation$oracle_S_36[evaluation$event_status == st]),
+    numeric(1)
+  )
+)
+knitr::kable(oracle_preview, digits = 3,
+             caption = "Mean oracle S(36|x) by evaluation-view outcome")
+```
+
+(Formal oracle metrics at all horizons arrive in Step 9.)
+
+## Implications for the downstream steps
+
+- **Fitting/tuning (Steps 5-8)** must use the training view only,
+  grouped by origination cohort; the test cohort's near-zero training
+  follow-up is the intended censoring trap.
+- **Grading (Step 9)** must use the evaluation view only, against the
+  single shared test population.
+- **The split (Step 5)** partitions by `origination_month` and must
+  apply identically to both views (same `loan_id`s), so no loan is
+  trained on in one view and graded in the other.

@@ -1,7 +1,8 @@
 # Survival vs. Boosting vs. Classification for Personal Loan Credit Risk
 # Phase A (simulation) pipeline -- PLAN.md build order.
-# Steps 1-2 wired: configuration + simulation generator (branched over
-# the 9-scenario grid) + report stubs. Steps 3-10 (adapter, EDA, split,
+# Steps 1-3 wired: configuration + simulation generator (branched over
+# the 9-scenario grid) + adapter (Month-48 training view / Month-84
+# evaluation view per scenario) + report stubs. Steps 4-10 (EDA, split,
 # labels, models, metrics, results) land as additional targets here as
 # each step is implemented; their stub functions already live in R/ and
 # stop with a clear "not yet implemented" message until then.
@@ -55,9 +56,37 @@ list(
     combine_simulated(simulated_loans, scenario_grid, plan_params)
   ),
 
+  # --- Step 3: dataset adapter ---------------------------------------------
+  # Per scenario, derive the fixed-schema views from the latent times:
+  # training (censored at train_cutoff = 48; models/tuning only) and
+  # evaluation (observed to obs_end_date = 84; grading only).
+  tar_target(
+    adapted_training,
+    adapt_view(simulated_loans, plan_params, view = "training"),
+    pattern = map(simulated_loans),
+    iteration = "list"
+  ),
+  tar_target(
+    adapted_evaluation,
+    adapt_view(simulated_loans, plan_params, view = "evaluation"),
+    pattern = map(simulated_loans),
+    iteration = "list"
+  ),
+
+  # Row-bound, re-validated unions of each view across scenarios.
+  tar_target(
+    adapted_training_all,
+    combine_adapted_views(adapted_training, scenario_grid, plan_params, view = "training")
+  ),
+  tar_target(
+    adapted_evaluation_all,
+    combine_adapted_views(adapted_evaluation, scenario_grid, plan_params, view = "evaluation")
+  ),
+
   # --- Reports (stubs; populated in Steps 4 and 10) ------------------------
   # tar_quarto() auto-detects tar_read()/tar_load() calls inside each .qmd
   # and registers those targets as dependencies.
+  tar_quarto(report_training_evaluation, "report/report_training_evaluation.qmd"),
   tar_quarto(report_eda, "report/report_eda.qmd"),
   tar_quarto(report_methodology, "report/report_methodology.qmd"),
   tar_quarto(report_results, "report/report_results.qmd"),

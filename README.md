@@ -4,23 +4,27 @@ R `{targets}` pipeline comparing Logistic Regression, XGBoost (binary),
 Cox PH, and XGBoost (`survival:cox`) under binary vs. time-to-event
 target framing. Design, hypothesis, and build order: see `PLAN.md`.
 
-## Layout (Phase A Steps 1-2)
+## Layout (Phase A Steps 1-3)
 
 ```
 _targets.R          pipeline definition (config + scenario grid + simulation
-                    branched over 9 scenarios + report stubs)
+                    and adapter branched over 9 scenarios + report stubs)
 R/
   config.R          plan parameters (train_cutoff = 48, obs_end_date = 84,
                     split, horizons, scenario grid, DGP constants) + validation
   simulate.R        Step 2: simulation generator (latent event/prepay times
                     retained; prepayment rate calibrated per scenario)
   sim_summary.R     presentation summaries of simulated_all (for the EDA report)
-  adapt.R           Step 3 stub: adapter -> training/evaluation views
+  view_summary.R    presentation summaries comparing training/evaluation views
+  adapt.R           Step 3: adapter -> fixed schema; Month-48 training view
+                    and Month-84 evaluation view, oracle S(h|x) columns,
+                    leakage validation (no post-cap outcomes, no DGP columns)
   split.R           Step 5 stub: out-of-time split
   labels.R          Step 6 stub: per-horizon binary labels (exclude/code0)
   models.R          Steps 7-8 stubs: 4 models + Breslow conversion
   metrics.R         Step 9 stub: AUC/KS/Brier vs. Month-84 ground truth
 report/
+  report_training_evaluation.qmd  Month-48 training vs Month-84 evaluation views
   report_eda.qmd        simulated-data & parametrization report (Step 2 output)
   report_methodology.qmd
   report_results.qmd
@@ -52,6 +56,6 @@ training view censored at `train_cutoff = 48`; Months 49-84
 
 ## Next
 
-Phase A Step 3: dataset adapter (`R/adapt.R`) — simulated output to the
-fixed schema, emitting the Month-48 training view and the Month-84
-evaluation view (metrics-only) from the latent times in `simulated_all`.
+Phase A Step 4: extend the EDA report to the adapted views (training-view
+censoring profile by vintage vs Month-84 grading truth), then Step 5:
+out-of-time split (train months 1–36, test months 37–48).
