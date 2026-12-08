@@ -1,11 +1,10 @@
 # Survival vs. Boosting vs. Classification for Personal Loan Credit Risk
-# Phase A (simulation) pipeline skeleton -- Step 1 of PLAN.md build order.
-#
-# Only the configuration targets and the four report stubs are wired up so
-# far. Steps 2-10 (simulation, adapter, split, labels, models, metrics)
-# land as additional targets here as each step is implemented; their stub
-# functions already live in R/ and stop with a clear "not yet implemented"
-# message until then.
+# Phase A (simulation) pipeline -- PLAN.md build order.
+# Steps 1-2 wired: configuration + simulation generator (branched over
+# the 9-scenario grid) + report stubs. Steps 3-10 (adapter, EDA, split,
+# labels, models, metrics, results) land as additional targets here as
+# each step is implemented; their stub functions already live in R/ and
+# stop with a clear "not yet implemented" message until then.
 #
 # Key design (see PLAN.md): two observation dates are kept separate.
 #   train_cutoff = 48  -- what the model sees when trained/scored
@@ -19,7 +18,7 @@ tar_source()
 # Packages are loaded in (parallel) workers. Extend this list as later
 # steps add dependencies (e.g. survival, xgboost, yardstick, ggplot2).
 tar_option_set(
-  packages = c("targets", "tarchetypes")
+  packages = c("targets", "tarchetypes", "ggplot2")
 )
 
 list(
@@ -37,6 +36,23 @@ list(
   tar_target(
     scenario_grid,
     make_scenario_grid(plan_params)
+  ),
+
+  # --- Step 2: simulation generator ----------------------------------------
+  # One branch per scenario (9 branches). Each branch retains latent,
+  # calendar-uncensored event/prepay times; Step 3's adapter derives
+  # the Month-48 training view and Month-84 evaluation view from them.
+  tar_target(
+    simulated_loans,
+    simulate_loans(scenario_grid, plan_params),
+    pattern = map(scenario_grid),
+    iteration = "list"
+  ),
+
+  # Row-bound, re-validated union of all scenario branches.
+  tar_target(
+    simulated_all,
+    combine_simulated(simulated_loans, scenario_grid, plan_params)
   ),
 
   # --- Reports (stubs; populated in Steps 4 and 10) ------------------------

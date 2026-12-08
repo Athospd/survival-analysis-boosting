@@ -14,6 +14,10 @@ configuration actually run.
 ```{r}
 params <- targets::tar_read(plan_params)
 print(params[c("origination_months", "train_cutoff", "obs_end_date", "horizons")])
+print(params$censoring_rates)
+print(params$interaction_coefs)
+print(params$eta_coefs)
+cat("Weibull shape:", params$weibull_shape, " scale:", params$weibull_scale, "\n")
 targets::tar_read(scenario_grid)
 ```
 

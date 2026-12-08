@@ -30,7 +30,35 @@ get_plan_params <- function() {
 
     # Common seed; per-scenario seeds are derived deterministically in
     # make_scenario_grid() so branches are reproducible and independent.
-    base_seed = 20261208L
+    base_seed = 20261208L,
+
+    # Simulation DGP constants (Phase A Step 2, R/simulate.R)
+    origination_start = "2020-01-01",
+    weibull_shape = 1.15,
+    weibull_scale = 84,
+    # Log-hazard boost for utilization > 0.9 & grace_days >= 45, by level
+    interaction_coefs = c(none = 0, moderate = 0.6, strong = 1.2),
+    # Linear-predictor coefficients on observed features (so CoxPH is
+    # correctly specified when nonlinearity = "none")
+    eta_coefs = list(
+      utilization = 1.4,
+      log_amount_limit = -0.30,
+      installments = 0.015,
+      grace_days = 0.012
+    ),
+    amount_limit_log_mean = 9.5,
+    amount_limit_log_sd = 0.65,
+    amount_limit_noise_sd = 0.55,
+    amount_limit_z_coef = -0.35,
+    utilization_intercept = 0.1,
+    utilization_z_slope = 1.1,
+    utilization_beta_kappa = 5,
+    # Categorical skews: sampling weights at z = 0, and per-option
+    # log-weight slopes in latent risk z (higher z = longer term/grace)
+    installments_weights = c(0.25, 0.30, 0.25, 0.20),
+    installments_z_slopes = c(-0.55, -0.15, 0.25, 0.65),
+    grace_weights = c(0.30, 0.30, 0.25, 0.15),
+    grace_z_slopes = c(-0.65, -0.20, 0.30, 0.70)
   )
 }
 
@@ -71,6 +99,25 @@ validate_plan_params <- function(params) {
 
   if (length(params$censoring_rates) == 0 || length(params$nonlinearity_levels) == 0) {
     fail("scenario grid axes (censoring_rates, nonlinearity_levels) must be non-empty")
+  }
+
+  if (!isTRUE(params$weibull_shape > 0) || !isTRUE(params$weibull_scale > 0)) {
+    fail("weibull_shape and weibull_scale must be positive")
+  }
+  if (!setequal(names(params$interaction_coefs), params$nonlinearity_levels)) {
+    fail("interaction_coefs must be named by nonlinearity_levels")
+  }
+  if (!setequal(
+    names(params$eta_coefs),
+    c("utilization", "log_amount_limit", "installments", "grace_days")
+  )) {
+    fail("eta_coefs must name utilization, log_amount_limit, installments, grace_days")
+  }
+  if (length(params$installments_weights) != length(params$installments_options) ||
+      length(params$installments_z_slopes) != length(params$installments_options) ||
+      length(params$grace_weights) != length(params$grace_days_options) ||
+      length(params$grace_z_slopes) != length(params$grace_days_options)) {
+    fail("installment/grace weights and slopes must align with their options")
   }
 
   invisible(params)

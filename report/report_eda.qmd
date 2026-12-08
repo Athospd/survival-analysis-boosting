@@ -1,26 +1,238 @@
 ---
-title: "EDA (Phase A -- simulated data)"
+title: "Simulated Data & Parametrization (Phase A)"
 format: html
+execute:
+  warning: false
+  message: false
 ---
 
-# Exploratory data analysis
+# Simulated data: how loans are generated and parametrized
 
-Skeleton stub (Phase A Step 1). Populated in Step 4, on simulated data,
-once the simulation generator (Step 2) and adapter (Step 3) exist.
+This report describes the Phase A simulation study (PLAN.md Steps 2-3)
+directly from the pipeline's own outputs. Every number below is computed
+from the `simulated_all` target; every parameter is read from
+`plan_params`, so the document cannot drift from the configuration
+that generated the data.
 
 ```{r}
-targets::tar_read(scenario_grid)
+targets::tar_source()
+library(ggplot2)
+
 params <- targets::tar_read(plan_params)
-print(params)
+grid <- targets::tar_read(scenario_grid)
+sim <- targets::tar_read(simulated_all)
+
+knitr::kable(grid, caption = "Scenario grid (9 branches, seeded per row)")
+cat(sprintf("Total simulated loans: %d (%d per scenario)\n",
+            nrow(sim), params$n_loans_per_scenario))
 ```
 
-## Planned contents
+## 1. Business parameters per loan
 
-- Distributions of the business parameters (`amount_limit`,
-  `utilization_ratio` / `amount_lend`, `installments`, `grace_days`) by
-  scenario, and their correlation with the latent risk factor.
-- Event/prepayment/maturity mix and follow-up distribution in the
-  training view (censored at Month 48) vs. the evaluation view
-  (observed to Month 84).
-- TODO (Step 4): add tables/plots and sanity checks against the
-  known data-generating parameters.
+Each loan starts from a latent risk factor $z \sim N(0,1)$ (higher =
+riskier), which drives all origination-time business parameters:
+
+- **Amount limit** (log-normal, riskier borrowers get lower limits):
+  $\log(\text{amount\_limit}) \sim N(\mu_0 + \beta_z z,\ \sigma_{\text{noise}}^2)$
+  with $\mu_0 =$ `r params$amount_limit_log_mean`,
+  $\beta_z =$ `r params$amount_limit_z_coef`,
+  $\sigma_{\text{noise}} =$ `r params$amount_limit_noise_sd`.
+- **Utilization** (Beta, riskier borrowers utilize more):
+  $\text{utilization} \sim \text{Beta}(\mu(z)\kappa,\ (1-\mu(z))\kappa)$,
+  $\mu(z) = \text{plogis}($`r params$utilization_intercept`$+$`r params$utilization_z_slope`$z)$,
+  $\kappa =$ `r params$utilization_beta_kappa`.
+  `amount_lend = amount_limit × utilization_ratio`.
+- **Installments** $\in$ {`r paste(params$installments_options, collapse=", ")`} and
+  **grace days** $\in$ {`r paste(params$grace_days_options, collapse=", ")`}:
+  categorical draws whose probabilities are the base weights
+  `r paste(params$installments_weights, collapse=", ")` /
+  `r paste(params$grace_weights, collapse=", ")` tilted by
+  $\exp(\text{slope}_j z)$ per option — so higher latent risk skews
+  toward longer terms and longer grace periods.
+- **Origination month** is uniform over calendar months
+  `r min(params$origination_months)`–`r max(params$origination_months)`;
+  origination dates start `r params$origination_start`.
+  The survival clock starts at first due date:
+  $\text{first\_due\_date} = \text{origination\_date} + \text{grace\_days}$
+  (grace days are also kept as a covariate, since they correlate with risk).
+
+```{r}
+qs <- quantile(sim$utilization_ratio, probs = c(.05, .25, .5, .75, .95))
+qa <- quantile(sim$amount_limit, probs = c(.05, .25, .5, .75, .95))
+knitr::kable(
+  data.frame(quantile = c("5%", "25%", "50%", "75%", "95%"),
+             utilization_ratio = round(qs, 3),
+             amount_limit = round(qa, 0)),
+  caption = "Pooled quantiles of utilization and amount limit (all scenarios)"
+)
+
+cors <- data.frame(
+  pair = c("z vs utilization", "z vs log amount_limit",
+           "z vs installments", "z vs grace_days"),
+  correlation = c(
+    cor(sim$latent_risk, sim$utilization_ratio),
+    cor(sim$latent_risk, log(sim$amount_limit)),
+    cor(sim$latent_risk, sim$installments),
+    cor(sim$latent_risk, sim$grace_days)
+  )
+)
+knitr::kable(cors, digits = 3, caption = "Latent risk skews (pooled, all scenarios)")
+knitr::kable(
+  risk_skew_table(sim),
+  digits = 3,
+  caption = "Option shares by latent-risk tertile (skew is by construction)"
+)
+```
+
+```{r}
+ggplot(sim[seq(1, nrow(sim), by = 45), ],
+       aes(latent_risk, utilization_ratio)) +
+  geom_point(alpha = 0.25, size = 0.4) +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(x = "Latent risk z", y = "utilization_ratio",
+       title = "Utilization rises with latent risk") +
+  theme_minimal()
+```
+
+## 2. Default hazard (Cox-type, Weibull baseline)
+
+Default time is drawn from a Weibull baseline hazard multiplied by
+$\exp(\text{linear predictor})$. The linear predictor is linear in the
+**observed** features — this is what makes Cox PH correctly specified
+when nonlinearity = `none`:
+
+$$\text{lp}_{\text{linear}} = `r params$eta_coefs$utilization`(\text{utilization}-0.5)
+ + (`r params$eta_coefs$log_amount_limit`)\cdot z_{\log\text{amount}}
+ + `r params$eta_coefs$installments`(\text{installments}-30)
+ + `r params$eta_coefs$grace_days`(\text{grace\_days}-30)$$
+
+Non-linearity enters only through one business-grounded interaction,
+$\mathbb{1}[\text{utilization} > 0.9 \ \text{and}\ \text{grace\_days} \ge 45]$,
+with log-hazard boost by scenario level:
+
+```{r}
+gamma_tbl <- data.frame(
+  nonlinearity_level = names(params$interaction_coefs),
+  gamma = unname(params$interaction_coefs),
+  hazard_ratio_flagged = exp(unname(params$interaction_coefs))
+)
+knitr::kable(gamma_tbl, digits = 3,
+             caption = "Interaction coefficient by nonlinearity level")
+h <- params$horizons
+baseline <- data.frame(
+  horizon = h,
+  S_baseline_eta0 = exp(-(h / params$weibull_scale)^params$weibull_shape)
+)
+knitr::kable(baseline, digits = 3,
+             caption = sprintf("Baseline survival at eta=0 (Weibull shape %g, scale %g months)",
+                               params$weibull_shape, params$weibull_scale))
+```
+
+Default times are drawn by inversion,
+$T = \text{scale}\cdot(-\log U \cdot e^{-\eta})^{1/\text{shape}}$, $U\sim U(0,1)$.
+The check below compares the empirical marginal net survival of the
+drawn times against the oracle average $\bar S(h) = \mathbb{E}_x[S(h|x)]$
+under the true parameters — agreement confirms the generator draws
+from the intended hazard (this oracle average is the Phase A sanity
+ceiling used later in metric tables).
+
+```{r}
+nsc <- net_survival_check(sim, params)
+fig <- reshape(nsc, direction = "long",
+               varying = c("empirical", "oracle"),
+               v.names = "survival", timevar = "source", times = c("empirical", "oracle"))
+ggplot(fig, aes(horizon, survival, linetype = source, colour = nonlinearity_level)) +
+  geom_line(linewidth = 0.8) +
+  labs(y = "S(h)", title = "Marginal net survival: empirical draws vs oracle S(h|x) average",
+       linetype = NULL, colour = "nonlinearity") +
+  theme_minimal()
+```
+
+## 3. Prepayment (censoring) calibration
+
+Prepayment time is an independent exponential draw. Its rate is
+root-solved per scenario so that
+$P(\text{prepay before default/maturity})$ equals the scenario's
+target censoring rate on the drawn event times. Contract maturity at
+`installments` is administrative censoring. The realized latent mixes
+confirm calibration, and show defaults rising with nonlinearity level
+(the interaction only bites where $\gamma > 0$):
+
+```{r}
+knitr::kable(calibration_table(sim, grid), digits = 3,
+             caption = "Prepayment calibration: target vs realized latent prepaid share")
+outcomes <- scenario_outcome_table(sim, grid)
+knitr::kable(outcomes, digits = 3,
+             caption = "Latent outcome mix by scenario (before calendar censoring)")
+ggplot(outcomes, aes(scenario_id, default_share, fill = nonlinearity_level)) +
+  geom_col(position = position_dodge()) +
+  labs(x = NULL, y = "latent default share", fill = "nonlinearity",
+       title = "Latent default share by scenario") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+## 4. Interaction subgroup
+
+```{r}
+knitr::kable(interaction_table(sim, params), digits = 3,
+             caption = "Flagged (util>0.9 & grace>=45) vs not, by nonlinearity level")
+```
+
+Flagged loans are a small minority but carry much higher default
+incidence, and the `none → moderate → strong` gradient appears
+**only** in the flagged group — the controlled contrast the model
+comparison is built to detect (XGBoost should only gain its edge when
+nonlinearity > 0).
+
+## 5. Latent default incidence by horizon
+
+Share of each scenario's loans with a latent default at or before each
+horizon (before any Month-48/84 calendar censoring; prepayment and
+maturity compete, so these are cumulative incidences, not net risks):
+
+```{r}
+knitr::kable(default_by_horizon_table(sim, grid, params$horizons), digits = 3,
+             caption = "Latent cumulative default incidence by horizon")
+```
+
+## 6. Calendar design: two observation windows
+
+Originations span months `r min(params$origination_months)`–`r max(params$origination_months)`
+(train cohorts `r min(params$train_months)`–`r max(params$train_months)`,
+test cohorts `r min(params$test_months)`–`r max(params$test_months)`).
+What differs by view is follow-up, i.e. how much of each loan's latent
+outcome is visible:
+
+```{r}
+m <- c(1, 12, 24, 36, 37, 48)
+follow <- data.frame(
+  origination_month = m,
+  cohort = ifelse(m %in% params$train_months, "train", "test"),
+  training_followup_at_48 = params$train_cutoff - m,
+  grading_followup_at_84 = params$obs_end_date - m
+)
+knitr::kable(follow,
+             caption = "Follow-up by origination month: training view (48) vs grading view (84)")
+```
+
+The training view (`train_cutoff = 48`) is deliberately unseasoned for
+recent vintages; the evaluation view (`obs_end_date = 84`) guarantees
+the last test vintage (`84 − 48 = 36` months) covers the maximum
+horizon. The generator retains latent uncensored event/prepayment
+times precisely so Step 3's adapter can derive both views without
+post-48 leakage into training.
+
+## 7. Caveats
+
+- Columns prefixed by their DGP role (`latent_risk`, `lp_linear`,
+  `linear_predictor`, `outcome_*_latent`, raw continuous times) are
+  generator internals for the oracle and this EDA. The adapter (Step 3)
+  must not expose them as model features.
+- Times are continuous latents discretised with `ceiling()` to whole
+  months in `{1, …, installments}`; outcome status follows the
+  continuous-time precedence (default vs prepay vs maturity), avoiding
+  monthly tie ambiguity.
+- Scenario branches differ only in censoring rate, nonlinearity level,
+  and seed — business-parameter distributions are identical across
+  scenarios by construction, so pooled summaries above are valid.
