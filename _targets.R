@@ -1,9 +1,11 @@
 # Survival vs. Boosting vs. Classification for Personal Loan Credit Risk
 # Phase A (simulation) pipeline -- PLAN.md build order.
-# Steps 1-3 + 5 wired: configuration + simulation generator (branched over
+# Steps 1-3, 5-7 wired: configuration + simulation generator (branched over
 # the 9-scenario grid) + adapter (Month-48 training view / Month-84
 # evaluation view per scenario) + out-of-time split (identical loan_ids
-# in both views) + reports. Steps 6-10 (labels, models, metrics,
+# in both views) + per-horizon binary labels (training view, train split)
+# + 4-model fits (independent XGBoost tuning, grouped CV by month)
+# + reports. Steps 8-10 (Breslow conversion, metrics,
 # labels, models, metrics, results) land as additional targets here as
 # each step is implemented; their stub functions already live in R/ and
 # stop with a clear "not yet implemented" message until then.
@@ -20,7 +22,7 @@ tar_source()
 # Packages are loaded in (parallel) workers. Extend this list as later
 # steps add dependencies (e.g. survival, xgboost, yardstick, ggplot2).
 tar_option_set(
-  packages = c("targets", "tarchetypes", "ggplot2")
+  packages = c("targets", "tarchetypes", "ggplot2", "xgboost", "survival")
 )
 
 list(
@@ -140,6 +142,63 @@ list(
   tar_target(
     evaluation_test_all,
     combine_split_parts(evaluation_test, scenario_grid, plan_params, part = "test", view = "evaluation")
+  ),
+
+  # --- Step 6: per-horizon binary label datasets ---------------------------
+  # From the training view's train split only: 9 scenarios x 4 horizons x
+  # 2 variants (exclude / code0) = 72 branches. Matured always coded 0.
+  tar_target(horizons_vec, plan_params$horizons),
+  tar_target(label_variants, c("exclude", "code0")),
+  tar_target(
+    binary_datasets,
+    make_binary_labels(training_train, plan_params,
+                       horizon = horizons_vec, variant = label_variants),
+    pattern = cross(training_train, horizons_vec, label_variants),
+    iteration = "list"
+  ),
+  tar_target(
+    binary_datasets_all,
+    combine_binary_datasets(binary_datasets, scenario_grid, plan_params)
+  ),
+
+  # --- Step 7: fit the 4-model grid ----------------------------------------
+  # Binary families zip training_train x training_test branches (aligned
+  # by scenario) and select that scenario's 8 binary datasets by name
+  # from binary_by_scenario (passed whole; map() over nested lists
+  # flattens them, so selection happens inside the branch function).
+  tar_target(
+    binary_by_scenario,
+    combine_binary_by_scenario(binary_datasets, scenario_grid, plan_params)
+  ),
+  # Binary families: 8 fits each (4 horizons x 2 variants), each with
+  # test-split predictions. XGBoost tuned per dataset (grouped CV).
+  tar_target(
+    fits_logistic,
+    fit_binary_family_branch(training_train, training_test, binary_by_scenario,
+                             plan_params, family = "logistic"),
+    pattern = map(training_train, training_test),
+    iteration = "list"
+  ),
+  tar_target(
+    fits_xgboost_binary,
+    fit_binary_family_branch(training_train, training_test, binary_by_scenario,
+                             plan_params, family = "xgboost"),
+    pattern = map(training_train, training_test),
+    iteration = "list"
+  ),
+  # Survival families: one fit per scenario on the full censored train
+  # split. Probabilities come in Step 8 (Breslow conversion).
+  tar_target(
+    fits_coxph,
+    fit_coxph(training_train, plan_params),
+    pattern = map(training_train),
+    iteration = "list"
+  ),
+  tar_target(
+    fits_xgboost_survival,
+    fit_xgboost_survival(training_train, plan_params),
+    pattern = map(training_train),
+    iteration = "list"
   ),
 
   # --- Reports (stubs; populated in Steps 4 and 10) ------------------------
