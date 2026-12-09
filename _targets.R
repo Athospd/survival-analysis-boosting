@@ -1,8 +1,9 @@
 # Survival vs. Boosting vs. Classification for Personal Loan Credit Risk
 # Phase A (simulation) pipeline -- PLAN.md build order.
-# Steps 1-3 wired: configuration + simulation generator (branched over
+# Steps 1-3 + 5 wired: configuration + simulation generator (branched over
 # the 9-scenario grid) + adapter (Month-48 training view / Month-84
-# evaluation view per scenario) + report stubs. Steps 4-10 (EDA, split,
+# evaluation view per scenario) + out-of-time split (identical loan_ids
+# in both views) + reports. Steps 6-10 (labels, models, metrics,
 # labels, models, metrics, results) land as additional targets here as
 # each step is implemented; their stub functions already live in R/ and
 # stop with a clear "not yet implemented" message until then.
@@ -81,6 +82,64 @@ list(
   tar_target(
     adapted_evaluation_all,
     combine_adapted_views(adapted_evaluation, scenario_grid, plan_params, view = "evaluation")
+  ),
+
+  # --- Step 5: out-of-time split -------------------------------------------
+  # By origination_month only (train 1-36, test 37-48), applied to each
+  # view separately; identical loan_ids land in train/test in both views.
+  tar_target(
+    split_training,
+    split_origination(adapted_training, plan_params, view = "training"),
+    pattern = map(adapted_training),
+    iteration = "list"
+  ),
+  tar_target(
+    split_evaluation,
+    split_origination(adapted_evaluation, plan_params, view = "evaluation"),
+    pattern = map(adapted_evaluation),
+    iteration = "list"
+  ),
+  tar_target(
+    training_train,
+    extract_split(split_training, part = "train"),
+    pattern = map(split_training),
+    iteration = "list"
+  ),
+  tar_target(
+    training_test,
+    extract_split(split_training, part = "test"),
+    pattern = map(split_training),
+    iteration = "list"
+  ),
+  tar_target(
+    evaluation_train,
+    extract_split(split_evaluation, part = "train"),
+    pattern = map(split_evaluation),
+    iteration = "list"
+  ),
+  tar_target(
+    evaluation_test,
+    extract_split(split_evaluation, part = "test"),
+    pattern = map(split_evaluation),
+    iteration = "list"
+  ),
+
+  # Row-bound unions of each view x cohort across scenarios.
+  tar_target(
+    training_train_all,
+    combine_split_parts(training_train, scenario_grid, plan_params, part = "train", view = "training")
+  ),
+  tar_target(
+    training_test_all,
+    combine_split_parts(training_test, scenario_grid, plan_params, part = "test", view = "training")
+  ),
+  tar_target(
+    evaluation_train_all,
+    combine_split_parts(evaluation_train, scenario_grid, plan_params, part = "train", view = "evaluation")
+  ),
+  tar_target(
+    evaluation_test_all,
+    combine_split_parts(evaluation_test, scenario_grid, plan_params, part = "test", view = "evaluation")
   ),
 
   # --- Reports (stubs; populated in Steps 4 and 10) ------------------------
