@@ -29,7 +29,11 @@ Purpose: validate the pipeline and methodology against known ground truth before
   - **contract maturity** (`event_time == installments`, loan completed its term without defaulting -- a true censoring-at-completion case), vs.
   - **early prepayment** (`event_time < installments` and not a default) -- censored early, vs.
   - **default** (the event itself).
-- Calendar/observation design: originations spread across 48 calendar months; dataset snapshot `obs_end_date` = month 48. This deliberately creates unseasoned recent vintages (see OOT split below) -- the scenario where survival models' natural right-censoring should show its clearest advantage over binary exclude/code-as-0.
+- Calendar/observation design, two separate clocks:
+  - **`obs_end_date` = month 84**: the simulation's true lifecycle horizon -- every loan's actual eventual outcome (default/prepay/maturity) is simulated out to month 84, regardless of when it originated. This is the "ground truth" used only for grading.
+  - **`train_cutoff` = month 48**: the snapshot date at which training data is built AND at which all models are scored. Both train and test loans are right-censored as of month 48 -- i.e. everything after month 48 is hidden from the models at fit/predict time.
+  - Originations spread across calendar months 1-48. This makes the latest test vintage (originated month 48) fully unseasoned at `train_cutoff` (0 months of observed follow-up) but, thanks to `obs_end_date` = 84, its true 36-month-ahead outcome (month 48+36=84) is known and can be used to grade predictions accurately -- separating what the model saw at scoring time from what actually happened next.
+  - This deliberately creates unseasoned recent vintages (see OOT split below) -- the scenario where survival models' natural right-censoring should show its clearest advantage over binary exclude/code-as-0.
 - `event_time` floored with `ceiling()` so it's always in `{1, ..., installments}` (no zeros, for clean XGBoost survival-label sign encoding).
 - Evaluation horizons stay capped at {6, 12, 24, 36} even though some loans run to 48 installments.
 - Cox PH is correctly-specified when non-linearity = 0; XGBoost's edge should only appear when non-linearity > 0 -- the controlled test of the hypothesis.
@@ -52,7 +56,7 @@ Sequencing: simulation study is built and validated FIRST. Real Lending Club sou
 - Features: origination-time only (exclude payment history, recoveries, anything post-origination).
 
 ## Split
-Out-of-time by `origination_date`, using the 48-month calendar span: **train** = originations in calendar months 1-36 (fully seasoned, full 36-month follow-up available), **test** = originations in calendar months 37-48 (deliberately unseasoned relative to the 36-month max horizon -- the OOT right-censoring trap case). This is intentional: it's the clearest place to show survival models' natural right-censoring handling unseasoned loans without bias, vs. binary exclude/code-as-0 distortion.
+Out-of-time by `origination_date`, within the `train_cutoff` = 48 snapshot: **train** = originations in calendar months 1-36 (fully seasoned as of month 48, full 36-month follow-up observed), **test** = originations in calendar months 37-48 (deliberately unseasoned as of month 48, relative to the 36-month max horizon -- the OOT right-censoring trap case). Models never see anything past month 48 at fit/predict time. Grading of test predictions uses the true outcomes simulated out to `obs_end_date` = 84 (see Data section), not just the censored status as of month 48. This is intentional: it's the clearest place to show survival models' natural right-censoring handling unseasoned loans without bias, vs. binary exclude/code-as-0 distortion.
 
 ## Horizons
 6, 12, 24, 36 months.
@@ -86,15 +90,15 @@ R `{targets}` pipeline, `.qmd` report branches as separate targets:
 
 ### Phase A -- Simulation (current)
 1. Scaffold `targets` pipeline skeleton (`_targets.R`, `R/` functions dir, `report/` qmd dir).
-2. Simulation generator target: business params (`amount_limit`, `utilization_ratio`/`amount_lend`, `installments`, `grace_days`) + Weibull baseline hazard x linear/business-interaction term + prepay draw + 48mo calendar origination spread -- parameterized by censoring rate + non-linearity level, branched over the 9-scenario grid.
-3. Dataset-adapter: simulation output -> fixed schema (incl. maturity vs. early-prepayment vs. default distinction, oracle `S(h|x)` column).
+2. Simulation generator target: business params (`amount_limit`, `utilization_ratio`/`amount_lend`, `installments`, `grace_days`) + Weibull baseline hazard x linear/business-interaction term + prepay draw + originations spread across calendar months 1-48 + true lifecycle simulated out to `obs_end_date` = 84 -- parameterized by censoring rate + non-linearity level, branched over the 9-scenario grid.
+3. Dataset-adapter: simulation output -> fixed schema (incl. maturity vs. early-prepayment vs. default distinction, oracle `S(h|x)` column, both the `train_cutoff`-censored view used for fit/predict and the `obs_end_date` true-outcome view used only for grading).
 4. EDA target/report (on simulated data).
-5. Out-of-time split target: train = calendar months 1-36, test = calendar months 37-48 (unseasoned slice).
+5. Out-of-time split target: train = calendar months 1-36, test = calendar months 37-48 (unseasoned slice), both views right-censored at `train_cutoff` = 48 for fit/predict.
 6. Per-horizon binary datasets (4 horizons x 2 label-construction variants) target, maturity always coded 0.
-7. Fit 4 models per scenario: LR, XGBoost-binary, CoxPH, XGBoost-survival:cox (independent hyperparameter tuning for the two XGBoost variants).
+7. Fit 4 models per scenario: LR, XGBoost-binary, CoxPH, XGBoost-survival:cox (independent hyperparameter tuning for the two XGBoost variants), trained only on `train_cutoff`-censored data.
 8. Breslow conversion for the two survival models -> per-horizon probabilities.
-9. Metrics target: AUC/KS/Brier per model per horizon per scenario per label variant, all scored against the shared test population, oracle column included.
-10. Results + conclusion reports -- validate pipeline recovers expected ground-truth ordering across the scenario grid, and specifically examine the unseasoned-vintage test slice as the clearest demonstration of target-framing advantage.
+9. Metrics target: AUC/KS/Brier per model per horizon per scenario per label variant, all scored against the shared test population using true outcomes from `obs_end_date` = 84, oracle column included.
+10. Results + conclusion reports -- validate pipeline recovers expected ground-truth ordering across the scenario grid, and specifically examine the unseasoned-vintage test slice (graded against true month-84 outcomes) as the clearest demonstration of target-framing advantage.
 
 ### Phase B -- Real data (deferred until Phase A validated)
 11. Sub-agent: locate Kaggle mirror of Lending Club data, confirm required fields exist, report size/path.
