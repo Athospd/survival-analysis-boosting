@@ -129,6 +129,34 @@ knitr::kable(calib, digits = 3,
              caption = "Mean crude CIF vs observed default incidence (real test)")
 ```
 
+## Paired confidence intervals
+
+DeLong intervals for AUC differences and paired SEs for Brier
+differences (loan-level pairing on the 554,982-loan test set;
+`real_intervals_table`). SEs are tiny at this n, so most contrasts
+exclude zero — magnitudes, not just exclusion, carry the conclusion:
+
+```{r}
+iv <- targets::tar_read(real_intervals_table)
+iv_tbl <- iv[, c("contrast", "horizon", "auc_diff", "auc_lo", "auc_hi",
+                 "brier_diff", "brier_lo", "brier_hi")]
+knitr::kable(iv_tbl, digits = 4,
+             caption = "Paired AUC/Brier differences with 95% CIs (real data)")
+```
+
+The framing contrasts flip sign by horizon with intervals excluding
+zero at both ends (XGB-binary − CoxPH: +0.011 [+0.007, +0.015] at h=6
+→ −0.011 [−0.012, −0.010] at h=36), confirming the horizon-dependent
+pattern is not sampling noise at loan level. Crude-minus-net is
+slightly but significantly negative on both metrics at h>=12
+(AUC −0.001 to −0.002; Brier +0.0001 to +0.001): the competing-risks
+estimand correction does not pay off on this snapshot. Variant
+effects (code0 − exclude) dwarf everything at long horizons
+(AUC +0.039/+0.083, Brier −0.24/−0.35 at h=36). Caveat: loan-level
+pairing ignores within-member/vintage clustering, so intervals are
+lower bounds on uncertainty; the sign flips above are large relative
+to their SEs and survive that caveat, small contrasts may not.
+
 ## Unseasoned-vintage slice
 
 Early test vintages (Jan-Jul 2015, 20-26 months training-view

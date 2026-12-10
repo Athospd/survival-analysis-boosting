@@ -339,6 +339,52 @@ compute_real_metrics <- function(logistic_fits, xgboost_fits, coxph_predictions,
   out
 }
 
+compute_real_intervals <- function(logistic_fits, xgboost_fits, coxph_predictions,
+                                   xgboost_survival_predictions,
+                                   coxph_crude_predictions,
+                                   xgboost_survival_crude_predictions,
+                                   evaluation_test, real_params, plan_params) {
+  get_binary_prob <- function(fits, variant, horizon) {
+    fit <- fits[[paste0("h", horizon, "_", variant)]]
+    if (is.null(fit)) stop("missing binary fit h=", horizon, " variant=", variant, call. = FALSE)
+    fit$predictions$prob[match(evaluation_test$loan_id, fit$predictions$loan_id)]
+  }
+  get_survival_prob <- function(preds, horizon) {
+    sub <- preds[preds$horizon == horizon, ]
+    sub$prob[match(evaluation_test$loan_id, sub$loan_id)]
+  }
+  get_prob <- function(model, variant, horizon) {
+    if (model == "logistic_regression") return(get_binary_prob(logistic_fits, variant, horizon))
+    if (model == "xgboost_binary") return(get_binary_prob(xgboost_fits, variant, horizon))
+    if (model == "coxph") return(get_survival_prob(coxph_predictions, horizon))
+    if (model == "xgboost_survival") return(get_survival_prob(xgboost_survival_predictions, horizon))
+    if (model == "coxph_crude") return(get_survival_prob(coxph_crude_predictions, horizon))
+    if (model == "xgboost_survival_crude") {
+      return(get_survival_prob(xgboost_survival_crude_predictions, horizon))
+    }
+    stop("unknown model in contrasts: ", model, call. = FALSE)
+  }
+  contrasts <- interval_contrasts()
+  rows <- do.call(rbind, lapply(seq_len(nrow(contrasts)), function(i) {
+    ct <- contrasts[i, ]
+    do.call(rbind, lapply(plan_params$horizons, function(h) {
+      y <- as.integer(evaluation_test$event_status == "default" &
+                        evaluation_test$event_time <= h)
+      iv <- paired_interval_numeric(
+        y,
+        get_prob(ct$model_a, ct$variant_a, h),
+        get_prob(ct$model_b, ct$variant_b, h)
+      )
+      data.frame(
+        contrast = ct$contrast, horizon = h, n = length(y),
+        prevalence = mean(y), iv, stringsAsFactors = FALSE
+      )
+    }))
+  }))
+  rownames(rows) <- NULL
+  rows
+}
+
 real_slice_metrics <- function(logistic_fits, xgboost_fits, coxph_predictions,
                                xgboost_survival_predictions, evaluation_test,
                                real_params, plan_params, months, horizons,

@@ -361,6 +361,15 @@ list(
       xgboost_survival_crude_predictions = real_predictions_xgboost_survival_crude
     )
   ),
+  tar_target(
+    real_intervals_table,
+    compute_real_intervals(
+      real_fits_logistic, real_fits_xgboost_binary,
+      real_predictions_coxph, real_predictions_xgboost_survival,
+      real_predictions_coxph_crude, real_predictions_xgboost_survival_crude,
+      real_test_evaluation, real_params, plan_params
+    )
+  ),
 
   # --- Reports (stubs; populated in Steps 4 and 10) ------------------------
   # tar_quarto() auto-detects tar_read()/tar_load() calls inside each .qmd
