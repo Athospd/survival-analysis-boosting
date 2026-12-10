@@ -126,3 +126,17 @@ Still owed at Step 12: by-vintage missingness/coverage checks for the
 modelling cohort actually used, the exact `train_cutoff` choice given
 the Apr-2019 snapshot, and (only if the Kaggle route is ever used)
 byte-identity of the Kaggle `.csv.gz` against this file.
+
+## Step 12 implementation (2026-12-09)
+
+`R/adapt_real.R` + targets `lending_club_file` (tar_file),
+`real_params`, `real_latent`, `real_training`, `real_evaluation`.
+Dates chosen: snapshot `obs_end` Apr-2019, `train_cutoff` Mar-2016;
+train cohorts issued ≤Dec-2014, test cohorts Jan-2015–Mar-2016 (36–50
+months grading follow-up, all horizons covered); loans issued after
+Mar-2016 excluded at ingest. Kept 1,021,327 loans. Default event
+month = `last_pymnt_d` + 4 (120-day charge-off approximation; no
+charge-off date column exists). Fully Paid → matured only if payoff
+reached the scheduled term (`event_time ≥ term`), else prepaid.
+Training-view test cohort is 92.1% calendar-censored (vs 12.2% in the
+evaluation view) — the Phase A trap is stronger on real data.

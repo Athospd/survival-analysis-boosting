@@ -7,7 +7,9 @@
 # + 4-model fits (independent XGBoost tuning, grouped CV by month)
 # + Breslow conversion of survival fits to per-horizon probabilities
 # + metrics on the shared Month-84 test population (oracle included)
-# + reports. Step 10 (results/conclusion reports,
+# + reports. Phase B (this branch): real-data adapter targets
+# (real_latent / real_training / real_evaluation from the Lending Club
+# file; Step 13 reruns split..metrics for real data as separate targets),
 # labels, models, metrics, results) land as additional targets here as
 # each step is implemented; their stub functions already live in R/ and
 # stop with a clear "not yet implemented" message until then.
@@ -24,7 +26,7 @@ tar_source()
 # Packages are loaded in (parallel) workers. Extend this list as later
 # steps add dependencies (e.g. survival, xgboost, yardstick, ggplot2).
 tar_option_set(
-  packages = c("targets", "tarchetypes", "ggplot2", "xgboost", "survival")
+  packages = c("targets", "tarchetypes", "ggplot2", "xgboost", "survival", "data.table")
 )
 
 list(
@@ -242,6 +244,31 @@ list(
   tar_target(
     metrics_table,
     compute_metrics(all_predictions, evaluation_test_all, scenario_grid, plan_params)
+  ),
+
+  # --- Phase B Step 12: real-data adapter -----------------------------------
+  # Lending Club accepted loans -> latent outcomes -> fixed-schema views
+  # (training capped Mar-2016, evaluation observed to Apr-2019 snapshot;
+  # test cohorts Jan-2015..Mar-2016 fully gradeable at h<=36).
+  tar_file(
+    lending_club_file,
+    "data/raw_lending_club/accepted_2007_to_2018Q4.csv"
+  ),
+  tar_target(
+    real_params,
+    validate_real_params(get_real_params())
+  ),
+  tar_target(
+    real_latent,
+    adapt_real_latent(lending_club_file, real_params)
+  ),
+  tar_target(
+    real_training,
+    derive_real_view(real_latent, real_params, view = "training")
+  ),
+  tar_target(
+    real_evaluation,
+    derive_real_view(real_latent, real_params, view = "evaluation")
   ),
 
   # --- Reports (stubs; populated in Steps 4 and 10) ------------------------

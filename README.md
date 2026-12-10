@@ -72,5 +72,12 @@ AUC the four models are within ~0.005 of each other and of the oracle;
 neither framing nor algorithm dominates at these effect sizes, the
 boosting edge appears only under strong nonlinearity, and the
 exclude-label variant's selection bias is the one first-order effect
-(on Brier). Next: Phase B Step 11 (deferred) — locate the Lending Club
-Kaggle mirror and build the real-data adapter into the same schema.
+(on Brier).
+
+**Phase B (branch `Athospd/umibozu-phase-b`)**: Step 11 source report in
+`docs/phase_b_data_source.md`; Step 12 real-data adapter
+(`R/adapt_real.R`: Lending Club → latent outcomes → Month-2016 training
+/ Apr-2019 evaluation views, 1,021,327 loans issued ≤Mar-2016). Next:
+Step 13 — rerun split/labels/models/metrics on real data as separate
+`real_*` targets (real feature engineering: grade/FICO/income/DTI/
+purpose/int_rate; subsample or restrict vintages for tuning cost).
