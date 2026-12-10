@@ -103,7 +103,13 @@ prepayment as competing causes (cause-specific hazards combined via
 Aalen–Johansen into the crude cumulative incidence of default before
 prepayment/maturity). Empirically on real data they are a wash:
 pooled AUC 0.7039/0.7065 (crude CoxPH/XGB) vs 0.7054/0.7080 (net), and
-at h=36 Brier 0.1344/0.1341 (crude) vs 0.1339/0.1339 (net). Mean crude
+at h=36 Brier 0.1344/0.1341 (crude) vs 0.1339/0.1339 (net). Paired
+crude-vs-binary contrasts (`real_intervals_table`) mirror the net
+models' horizon flip: crude survival trails XGB-binary(code0) at
+h=6 (AUC −0.012/−0.006) and leads at h=36 (+0.009/+0.009, Brier
+−0.007 both), with CIs excluding zero at both ends — the
+horizon-dependent framing pattern is estimand-robust, not a
+net-risk artefact. Mean crude
 probabilities underpredict the observed default incidence at long
 horizons (next chunk), consistent with vintage drift in the
 cause-specific hazards estimated from ≤2014 cohorts — the theoretically

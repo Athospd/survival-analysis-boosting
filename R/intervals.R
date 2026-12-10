@@ -112,20 +112,24 @@ interval_contrasts <- function() {
       "CoxPH crude - CoxPH net",
       "XGB survival crude - XGB survival net",
       "LR code0 - LR exclude",
-      "XGB binary code0 - XGB binary exclude"
+      "XGB binary code0 - XGB binary exclude",
+      "CoxPH crude - XGB binary (code0)",
+      "XGB survival crude - XGB binary (code0)"
     ),
     model_a = c("xgboost_binary", "coxph", "xgboost_survival",
                 "xgboost_survival", "xgboost_binary",
                 "coxph_crude", "xgboost_survival_crude",
-                "logistic_regression", "xgboost_binary"),
+                "logistic_regression", "xgboost_binary",
+                "coxph_crude", "xgboost_survival_crude"),
     variant_a = c("code0", "n/a", "n/a", "n/a", "code0",
-                  "n/a", "n/a", "code0", "code0"),
+                  "n/a", "n/a", "code0", "code0", "n/a", "n/a"),
     model_b = c("coxph", "logistic_regression", "xgboost_binary",
                 "coxph", "logistic_regression",
                 "coxph", "xgboost_survival",
-                "logistic_regression", "xgboost_binary"),
+                "logistic_regression", "xgboost_binary",
+                "xgboost_binary", "xgboost_binary"),
     variant_b = c("n/a", "code0", "code0", "n/a", "code0",
-                  "n/a", "n/a", "exclude", "exclude"),
+                  "n/a", "n/a", "exclude", "exclude", "code0", "code0"),
     stringsAsFactors = FALSE
   )
 }
