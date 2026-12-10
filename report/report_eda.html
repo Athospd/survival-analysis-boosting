@@ -638,19 +638,29 @@ window.Quarto = {
 <section id="prepayment-censoring-calibration" class="level2">
 <h2 class="anchored" data-anchor-id="prepayment-censoring-calibration">3. Prepayment (censoring) calibration</h2>
 <p>Prepayment time is a <strong>covariate-dependent</strong> exponential draw (issue #3): the per-loan hazard is the scenario base rate times <span class="math inline">\(\exp(0.045(\text{int\_rate}-12) - 0.6(\text{utilization}-0.5)
-+ 0.0025(\text{bureau\_score}-680))\)</span> — high-rate, low-utilization, high-bureau borrowers prepay faster (refinance incentive + ability), so censoring is informative by construction. The base rate is root-solved per scenario so that <span class="math inline">\(P(\text{prepay before default/maturity})\)</span> equals the scenario’s target censoring rate on the drawn event times. Contract maturity at <code>installments</code> is administrative censoring. The realized latent mixes confirm calibration, and show defaults rising with nonlinearity level (the interaction only bites where <span class="math inline">\(\gamma &gt; 0\)</span>):</p>
++ 0.0025(\text{bureau\_score}-680))\)</span> — high-rate, low-utilization, high-bureau borrowers prepay faster (refinance incentive + ability), so censoring depends on observed covariates. Conditional on them, the prepayment and default hazards remain independent, so no method is structurally favoured (covariate-dependent, not dependent, censoring). The base rate is root-solved per scenario so that <span class="math inline">\(P(\text{prepay before default/maturity})\)</span> equals the scenario’s target censoring rate on the drawn event times. Contract maturity at <code>installments</code> is administrative censoring. The realized latent mixes confirm calibration, and show defaults rising with nonlinearity level (the interaction only bites where <span class="math inline">\(\gamma &gt; 0\)</span>):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">calibration_table</span>(sim, grid), <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Prepayment calibration: target vs realized latent prepaid share"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Prepayment calibration: target vs realized latent prepaid share</caption>
+<colgroup>
+<col style="width: 12%">
+<col style="width: 14%">
+<col style="width: 16%">
+<col style="width: 19%">
+<col style="width: 18%">
+<col style="width: 18%">
+</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">scenario_id</th>
 <th style="text-align: right;">target_prepaid</th>
 <th style="text-align: right;">realized_prepaid</th>
-<th style="text-align: right;">prepayment_rate</th>
+<th style="text-align: right;">mean_prepayment_rate</th>
+<th style="text-align: right;">min_prepayment_rate</th>
+<th style="text-align: right;">max_prepayment_rate</th>
 </tr>
 </thead>
 <tbody>
@@ -658,55 +668,73 @@ window.Quarto = {
 <td style="text-align: left;">c10_none</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.101</td>
-<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: right;">0.003</td>
+<td style="text-align: right;">0.009</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">c10_moderate</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.102</td>
 <td style="text-align: right;">0.005</td>
+<td style="text-align: right;">0.003</td>
+<td style="text-align: right;">0.009</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">c10_strong</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.099</td>
 <td style="text-align: right;">0.005</td>
+<td style="text-align: right;">0.003</td>
+<td style="text-align: right;">0.009</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">c30_none</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.302</td>
-<td style="text-align: right;">0.022</td>
+<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.009</td>
+<td style="text-align: right;">0.030</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">c30_moderate</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.302</td>
-<td style="text-align: right;">0.020</td>
+<td style="text-align: right;">0.018</td>
+<td style="text-align: right;">0.010</td>
+<td style="text-align: right;">0.033</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">c30_strong</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.299</td>
-<td style="text-align: right;">0.014</td>
+<td style="text-align: right;">0.019</td>
+<td style="text-align: right;">0.010</td>
+<td style="text-align: right;">0.035</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">c60_none</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.599</td>
-<td style="text-align: right;">0.056</td>
+<td style="text-align: right;">0.050</td>
+<td style="text-align: right;">0.026</td>
+<td style="text-align: right;">0.093</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">c60_moderate</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.601</td>
-<td style="text-align: right;">0.048</td>
+<td style="text-align: right;">0.054</td>
+<td style="text-align: right;">0.030</td>
+<td style="text-align: right;">0.098</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">c60_strong</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.604</td>
-<td style="text-align: right;">0.070</td>
+<td style="text-align: right;">0.058</td>
+<td style="text-align: right;">0.031</td>
+<td style="text-align: right;">0.103</td>
 </tr>
 </tbody>
 </table>

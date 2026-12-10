@@ -36,11 +36,11 @@ knitr::kable(pd, digits = 4, caption = "Paired AUC contrasts (36 scenario-horizo
 
 On ranking (AUC), **neither effect dominates, and the hypothesized
 ordering is not recovered**: pooled mean AUCs are XGBoost-binary
-(code0) `r round(mean_auc("xgboost_binary", "code0"), 4)` ≈ LR (code0)
-`r round(mean_auc("logistic_regression", "code0"), 4)` > CoxPH
-`r round(mean_auc("coxph", "n/a"), 4)` > XGBoost-survival
-`r round(mean_auc("xgboost_survival", "n/a"), 4)`, all within 0.006 of
-each other and of the (net-risk) oracle (0.8295); the crude-CIF
+(code0) `r round(mean_auc("xgboost_binary", "code0"), 4)`, LR (code0)
+`r round(mean_auc("logistic_regression", "code0"), 4)`, CoxPH
+`r round(mean_auc("coxph", "n/a"), 4)` and XGBoost-survival
+`r round(mean_auc("xgboost_survival", "n/a"), 4)` — all within 0.006
+of each other and of the (net-risk) oracle (0.8295); the crude-CIF
 variants sit at the top (0.8266/0.8287, below the crude-incidence
 oracle at 0.8334). Paired contrasts say the same:
 net framing effects are slightly *negative* (CoxPH − LR = −0.0021;
@@ -115,11 +115,17 @@ to the scored estimand.
    late-vintage slice (months 43–48) shows no change in the survival
    gap (crude variants top h=36 in both slices; net survival still
    trails code0 binary at h=36).
-3. **Little extra signal to extract.** The DGP hazard is log-linear
-   in eight observed features plus the interaction flags; at
-   `nonlinearity = none` CoxPH is correctly specified and every model
-   is within ~0.004 AUC of the oracle. There is no headroom for
-   either effect to matter much.
+3. **Headroom is nonlinearity-dependent.** The DGP hazard is
+   log-linear in `r length(MODEL_FEATURES)` observed features plus
+   the interaction flags; at `nonlinearity = none` CoxPH is correctly
+   specified (up to the exogenous vintage drift) and every model is
+   within ~0.004 AUC of the oracle, so neither effect can matter
+   much there. At strong nonlinearity the planted mid-risk flag
+   creates recoverable headroom: the within-binary algorithm
+   contrast is +0.0088 (h=36 intervals exclude zero in all three
+   strong scenarios) and the best fitted model trails the
+   crude-incidence oracle by only ~0.004–0.005 AUC. Pooled over
+   nonlinearity levels these effects still average into the noise.
 
 ## Does the label-construction choice change the conclusion?
 
@@ -127,25 +133,33 @@ to the scored estimand.
   binary models pooled (+0.013 at h=36 for LR); model ordering among
   the four fitted models is unchanged.
 - **On Brier:** the raw gap is large but is **mostly a base-rate
-  artefact, not selection bias** (issue #5): exclude drops ambiguous
-  non-defaults, inflating its training prior (h=36 mean prediction
-  0.457–0.458 vs test prevalence 0.295; calibration intercept
-  ≈ −1.0). Intercept recalibration to test prevalence collapses the
-  pooled gap from ~0.016–0.018 to ~0.002–0.004. Dropping ambiguous
-  rows mechanically shifts the prior; the earlier "selection bias is
-  the big lever" claim is withdrawn.
+  artefact** (issue #5): exclude drops ambiguous non-defaults,
+  inflating its training prior (h=36 mean prediction 0.457–0.458 vs
+  test prevalence 0.295; calibration intercept ≈ −1.0). Intercept
+  recalibration to test prevalence collapses the pooled gap from
+  ~0.016–0.018 to ~0.002–0.004. Dropping ambiguous rows mechanically
+  shifts the prior, and under covariate-dependent prepayment also
+  selects on covariates; empirically the base-rate component
+  dominates, so the earlier "selection bias is the big lever" claim
+  is withdrawn for this DGP.
   Brier rankings should be read from recalibrated scores (reported
   alongside raw scores, with the caveat that recalibration here is a
   diagnostic using test prevalence).
 
 ## Limitations
 
-- One DGP family (Weibull baseline, eight features, three interaction
+- One DGP family (Weibull baseline, `r length(MODEL_FEATURES)` features, three interaction
   flags incl. the reordering mid-risk channel, covariate-dependent
   prepayment, vintage drift); effect sizes — not just signs — are
   DGP artefacts. Real-data
   (Stage 2) reruns may differ, especially where hazards are less
   log-linear in the observed features.
+- The linear benchmark is unpenalized, spline-free LR/CoxPH (a
+  penalized/spline/GAM reference was dropped by decision for #3), and
+  the planted nonlinearity is a three-way conjunction that only
+  depth≥3 trees can represent. The algorithm contrast therefore
+  measures interaction recovery against *this* benchmark, not
+  boosting-versus-linear-models in general.
 - Ground truth codes prepaid-before-h as 0 with no IPCW adjustment.
   The competing-risks crude-CIF variants above remove the resulting
   net-vs-crude mismatch for survival models (the crude-incidence

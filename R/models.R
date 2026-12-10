@@ -11,8 +11,9 @@
 #
 # Features (origination-time only, same allowlist for all 4 models;
 # oracle_S_* and all DGP-internal columns are excluded by construction):
-# log amount_limit, utilization, log amount_lend, installments,
-# grace_days. Log transforms match the DGP's log-amount effects.
+# log amount_limit, utilization, installments, grace_days,
+# bureau_score, int_rate, log credit_card_spend. Log transforms match
+# the DGP's log-amount effects.
 
 # log_amount_lend dropped in DGP v3 (issue #3/#7): it is an exact
 # combination of log_amount_limit + log(utilization) and penalised

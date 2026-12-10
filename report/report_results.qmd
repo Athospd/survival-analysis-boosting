@@ -8,7 +8,8 @@ execute:
 
 # Results
 
-All numbers come from the `metrics_table` target (252 rows: 9 scenarios
+All numbers come from the `metrics_table` target
+(`r nrow(targets::tar_read(metrics_table))` rows: 9 scenarios
 x applicable model x variant x 4 horizons), scored on the shared
 Month-84 test population. Means below average over scenarios unless
 stated. The oracle is a reference column, not a competitor.
@@ -51,13 +52,17 @@ sits within ~0.005 AUC of the oracle at most horizons. Raw Brier
 separates the label-construction variants far more than the
 algorithms, but that gap is mostly a **base-rate artefact** (issue
 #5): `exclude` training drops ambiguous non-defaults, inflating its
-training prevalence (at h=36 it targets ~0.42-0.47 mean prediction vs
-0.245 test prevalence), while `code0` slightly *under*states it
-(0.216 vs 0.245). Intercept-only recalibration to test prevalence
-removes most of the raw Brier gap (see Calibration section below) —
-it is not evidence of covariate selection bias, because in this DGP
-prepayment is covariate-independent so dropping ambiguous rows
-changes the prior, not the conditional risk. Survival *net-risk*
+training prevalence (at h=36 it targets mean prediction 0.457–0.458
+vs 0.295 test prevalence), while `code0` understates it
+(0.216–0.218 vs 0.295; much of the latter gap is the exogenous
+vintage drift — see the Calibration section). Intercept-only
+recalibration to test prevalence removes most of the raw Brier gap
+(see Calibration section below), so the gap is predominantly a
+base-rate artefact. It is not purely one by construction: DGP v3
+prepayment is covariate-dependent, so `exclude` also selects on
+covariates that predict default; that any residual conditional-risk
+distortion is second-order (~0.002–0.004 after recalibration) is an
+empirical finding in this DGP, not a logical implication. Survival *net-risk*
 probabilities carry a separate structural Brier penalty under this
 crude-incidence coding, most visible at h=36; the crude-CIF variants
 below remove that penalty by construction.
@@ -105,7 +110,7 @@ incidence closely at every horizon.
 ## Summary across horizons and the scenario grid
 
 ```{r}
-summary_tbl <- aggregate(cbind(auc, ks, brier) ~ combo, data = metrics, mean)
+summary_tbl <- aggregate(cbind(auc, ks, brier, lift10) ~ combo, data = metrics, mean)
 knitr::kable(summary_tbl, digits = 3,
              caption = "Overall means by model x variant")
 
@@ -125,7 +130,11 @@ knitr::kable(by_cens, digits = 3,
 AUC rises with nonlinearity level for every model (the interaction
 makes high-risk loans easier to separate), and falls modestly as the
 censoring/prepayment rate grows — roughly equally for all models. No
-model's advantage grows systematically with censoring rate.
+model's advantage grows systematically with censoring rate. `lift10`
+(top-decile lift, a metric sensitive to the top of the risk ranking
+rather than average ranking) is included in the summary table above;
+pooled values are 3.26–3.47 for every model, so it does not
+discriminate between them in this DGP either.
 
 ## Paired contrasts (the hypothesis decomposition)
 
@@ -182,7 +191,7 @@ Key readings:
 
 DeLong intervals for AUC differences and paired SEs for Brier
 differences were computed per scenario x horizon
-(`intervals_table`, 324 rows), then summarised at the scenario level
+(`intervals_table`, `r nrow(targets::tar_read(intervals_table))` rows), then summarised at the scenario level
 (t intervals over the 9 scenario-mean differences — the scenario is
 the replication unit for DGP-level claims):
 
@@ -197,9 +206,9 @@ At scenario level: crude-minus-net AUC excludes zero for both
 survival pairs (+0.0039 [+0.0023, +0.0054] and +0.0056
 [+0.0037, +0.0074]); Brier crude-minus-net is −0.0020
 [−0.0044, +0.0005] for CoxPH (includes zero) and −0.0031
-[−0.0059, −0.0002] for XGBoost (excludes zero) — with informative
-prepayment the calibration gain is smaller than under independent
-censoring. Net framing contrasts are significantly negative
+[−0.0059, −0.0002] for XGBoost (excludes zero) — under
+covariate-dependent prepayment the Brier gain is small and, for
+CoxPH, indistinguishable from zero at scenario level. Net framing contrasts are significantly negative
 (CoxPH−LR AUC −0.0021 [−0.0031, −0.0012]; XGB-survival−XGB-binary
 −0.0038 [−0.0055, −0.0021]); the headline XGB-binary−CoxPH contrast
 is +0.0042 [−0.0004, +0.0089] and the within-binary algorithm
@@ -231,18 +240,31 @@ knitr::kable(cal_tbl, digits = 3,
 The raw Brier gap between variants is overwhelmingly an intercept
 (base-rate) artefact: dropping ambiguous non-defaults mechanically
 shifts the training prior (exclude h=36 mean prediction 0.457–0.458
-vs prevalence 0.295; calibration intercept ≈ −1.0), even though
-prepayment is now covariate-dependent in DGP v3. Intercept
+vs prevalence 0.295; calibration intercept ≈ −1.0). Intercept
 recalibration collapses the pooled Brier gap from ~0.016–0.018 to
 ~0.002–0.004 (see variant table above) — a scoring-convention
 failure, not a discrimination failure (the AUC variant gap is only
-~0.003–0.004 pooled). `code0` is also not calibrated in the large
-at h=36 (mean prediction 0.216–0.218 vs prevalence 0.295): matching
-the ground-truth *coding rule* does not match the *rate*, because
-training-view prevalence differs from test prevalence under
-censoring. Brier rankings in this report should therefore be read
-from `brier_recal` (report both), and the earlier "selection bias is
-the big lever" framing is withdrawn in favour of this base-rate
+~0.003–0.004 pooled). That the residual gap is this small is
+empirical, not logical: DGP v3 prepayment is covariate-dependent, so
+`exclude` also selects on covariates predictive of default, and any
+resulting conditional-risk distortion happens to be second-order
+here.
+
+`code0` is also not calibrated in the large at h=36 (mean prediction
+0.216–0.218 vs prevalence 0.295), and this is **not fixable by any
+model** in this DGP. Two design features drive it: (i) in the
+training view, h=36 labels are observable only for loans originated
+in months 1–12 (true default-by-36 prevalence 0.225); and (ii) the
+exogenous vintage-drift term
+(`r params$vintage_drift_coef`·((month−24.5)/24)) puts train months
+1–36 at mean −0.075 log-hazard but test months 37–48 at +0.225, with
+test prevalence 0.295. No origination-time feature carries the drift,
+so every fitted model's calibration intercept at h=36 necessarily
+absorbs this shift (code0: +0.65 to +0.76; crude-CIF variants:
++0.41 to +0.46). Absolute out-of-time calibration is unattainable by
+construction here; Brier rankings should therefore be read from
+`brier_recal` (report both), and the earlier "selection bias is the
+big lever" framing is withdrawn in favour of the base-rate
 explanation.
 
 ## Unseasoned-vintage slice

@@ -19,6 +19,9 @@ scenario_outcome_table <- function(sim, grid) {
   do.call(rbind, rows)
 }
 
+# DGP v3: prepayment_rate is per-loan (scenario base rate x covariate
+# multiplier), so summarise its within-scenario distribution rather
+# than reporting a single loan's draw as the scenario rate.
 calibration_table <- function(sim, grid) {
   rows <- lapply(seq_len(nrow(grid)), function(i) {
     s <- sim[sim$scenario_id == grid$scenario_id[i], ]
@@ -26,7 +29,9 @@ calibration_table <- function(sim, grid) {
       scenario_id = grid$scenario_id[i],
       target_prepaid = grid$censoring_rate[i],
       realized_prepaid = mean(s$outcome_status_latent == "prepaid"),
-      prepayment_rate = s$prepayment_rate[1],
+      mean_prepayment_rate = mean(s$prepayment_rate),
+      min_prepayment_rate = min(s$prepayment_rate),
+      max_prepayment_rate = max(s$prepayment_rate),
       stringsAsFactors = FALSE
     )
   })

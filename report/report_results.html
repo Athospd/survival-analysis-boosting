@@ -107,7 +107,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="results" class="level1">
 <h1>Results</h1>
-<p>All numbers come from the <code>metrics_table</code> target (252 rows: 9 scenarios x applicable model x variant x 4 horizons), scored on the shared Month-84 test population. Means below average over scenarios unless stated. The oracle is a reference column, not a competitor.</p>
+<p>All numbers come from the <code>metrics_table</code> target (360 rows: 9 scenarios x applicable model x variant x 4 horizons), scored on the shared Month-84 test population. Means below average over scenarios unless stated. The oracle is a reference column, not a competitor.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
@@ -310,7 +310,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-<p>Reading guide: rankings (AUC) are tightly bunched — every fitted model sits within ~0.005 AUC of the oracle at most horizons. Raw Brier separates the label-construction variants far more than the algorithms, but that gap is mostly a <strong>base-rate artefact</strong> (issue #5): <code>exclude</code> training drops ambiguous non-defaults, inflating its training prevalence (at h=36 it targets ~0.42-0.47 mean prediction vs 0.245 test prevalence), while <code>code0</code> slightly <em>under</em>states it (0.216 vs 0.245). Intercept-only recalibration to test prevalence removes most of the raw Brier gap (see Calibration section below) — it is not evidence of covariate selection bias, because in this DGP prepayment is covariate-independent so dropping ambiguous rows changes the prior, not the conditional risk. Survival <em>net-risk</em> probabilities carry a separate structural Brier penalty under this crude-incidence coding, most visible at h=36; the crude-CIF variants below remove that penalty by construction.</p>
+<p>Reading guide: rankings (AUC) are tightly bunched — every fitted model sits within ~0.005 AUC of the oracle at most horizons. Raw Brier separates the label-construction variants far more than the algorithms, but that gap is mostly a <strong>base-rate artefact</strong> (issue #5): <code>exclude</code> training drops ambiguous non-defaults, inflating its training prevalence (at h=36 it targets mean prediction 0.457–0.458 vs 0.295 test prevalence), while <code>code0</code> understates it (0.216–0.218 vs 0.295; much of the latter gap is the exogenous vintage drift — see the Calibration section). Intercept-only recalibration to test prevalence removes most of the raw Brier gap (see Calibration section below), so the gap is predominantly a base-rate artefact. It is not purely one by construction: DGP v3 prepayment is covariate-dependent, so <code>exclude</code> also selects on covariates that predict default; that any residual conditional-risk distortion is second-order (~0.002–0.004 after recalibration) is an empirical finding in this DGP, not a logical implication. Survival <em>net-risk</em> probabilities carry a separate structural Brier penalty under this crude-incidence coding, most visible at h=36; the crude-CIF variants below remove that penalty by construction.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(auc_h, <span class="fu">aes</span>(horizon, auc, <span class="at">colour =</span> combo)) <span class="sc">+</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
@@ -573,7 +573,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="summary-across-horizons-and-the-scenario-grid" class="level2">
 <h2 class="anchored" data-anchor-id="summary-across-horizons-and-the-scenario-grid">Summary across horizons and the scenario grid</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>summary_tbl <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, ks, brier) <span class="sc">~</span> combo, <span class="at">data =</span> metrics, mean)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>summary_tbl <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, ks, brier, lift10) <span class="sc">~</span> combo, <span class="at">data =</span> metrics, mean)</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(summary_tbl, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Overall means by model x variant"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
@@ -585,6 +585,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <th style="text-align: right;">auc</th>
 <th style="text-align: right;">ks</th>
 <th style="text-align: right;">brier</th>
+<th style="text-align: right;">lift10</th>
 </tr>
 </thead>
 <tbody>
@@ -593,60 +594,70 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.823</td>
 <td style="text-align: right;">0.497</td>
 <td style="text-align: right;">0.121</td>
+<td style="text-align: right;">3.300</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.827</td>
 <td style="text-align: right;">0.503</td>
 <td style="text-align: right;">0.119</td>
+<td style="text-align: right;">3.323</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.825</td>
 <td style="text-align: right;">0.501</td>
 <td style="text-align: right;">0.121</td>
+<td style="text-align: right;">3.316</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.820</td>
 <td style="text-align: right;">0.490</td>
 <td style="text-align: right;">0.138</td>
+<td style="text-align: right;">3.256</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">0.830</td>
 <td style="text-align: right;">0.510</td>
 <td style="text-align: right;">0.123</td>
+<td style="text-align: right;">3.460</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">0.833</td>
 <td style="text-align: right;">0.515</td>
 <td style="text-align: right;">0.111</td>
+<td style="text-align: right;">3.469</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">0.827</td>
 <td style="text-align: right;">0.507</td>
 <td style="text-align: right;">0.118</td>
+<td style="text-align: right;">3.405</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">0.823</td>
 <td style="text-align: right;">0.497</td>
 <td style="text-align: right;">0.135</td>
+<td style="text-align: right;">3.371</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.823</td>
 <td style="text-align: right;">0.501</td>
 <td style="text-align: right;">0.119</td>
+<td style="text-align: right;">3.391</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.829</td>
 <td style="text-align: right;">0.509</td>
 <td style="text-align: right;">0.116</td>
+<td style="text-align: right;">3.411</td>
 </tr>
 </tbody>
 </table>
@@ -833,7 +844,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-<p>AUC rises with nonlinearity level for every model (the interaction makes high-risk loans easier to separate), and falls modestly as the censoring/prepayment rate grows — roughly equally for all models. No model’s advantage grows systematically with censoring rate.</p>
+<p>AUC rises with nonlinearity level for every model (the interaction makes high-risk loans easier to separate), and falls modestly as the censoring/prepayment rate grows — roughly equally for all models. No model’s advantage grows systematically with censoring rate. <code>lift10</code> (top-decile lift, a metric sensitive to the top of the risk ranking rather than average ranking) is included in the summary table above; pooled values are 3.26–3.47 for every model, so it does not discriminate between them in this DGP either.</p>
 </section>
 <section id="paired-contrasts-the-hypothesis-decomposition" class="level2">
 <h2 class="anchored" data-anchor-id="paired-contrasts-the-hypothesis-decomposition">Paired contrasts (the hypothesis decomposition)</h2>
@@ -1024,7 +1035,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="paired-confidence-intervals" class="level2">
 <h2 class="anchored" data-anchor-id="paired-confidence-intervals">Paired confidence intervals</h2>
-<p>DeLong intervals for AUC differences and paired SEs for Brier differences were computed per scenario x horizon (<code>intervals_table</code>, 324 rows), then summarised at the scenario level (t intervals over the 9 scenario-mean differences — the scenario is the replication unit for DGP-level claims):</p>
+<p>DeLong intervals for AUC differences and paired SEs for Brier differences were computed per scenario x horizon (<code>intervals_table</code>, 396 rows), then summarised at the scenario level (t intervals over the 9 scenario-mean differences — the scenario is the replication unit for DGP-level claims):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>intervals <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(intervals_table)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>cs <span class="ot">&lt;-</span> <span class="fu">scenario_cluster_summary</span>(intervals)</span>
@@ -1183,7 +1194,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-<p>At scenario level: crude-minus-net AUC excludes zero for both survival pairs (+0.0039 [+0.0023, +0.0054] and +0.0056 [+0.0037, +0.0074]); Brier crude-minus-net is −0.0020 [−0.0044, +0.0005] for CoxPH (includes zero) and −0.0031 [−0.0059, −0.0002] for XGBoost (excludes zero) — with informative prepayment the calibration gain is smaller than under independent censoring. Net framing contrasts are significantly negative (CoxPH−LR AUC −0.0021 [−0.0031, −0.0012]; XGB-survival−XGB-binary −0.0038 [−0.0055, −0.0021]); the headline XGB-binary−CoxPH contrast is +0.0042 [−0.0004, +0.0089] and the within-binary algorithm contrast (XGB−LR) is +0.0021 [−0.0024, +0.0067] — both include zero at scenario level pooled over nonlinearity. Variant (code0−exclude) raw-Brier effects exclude zero by a wide margin, but see the calibration section: most of that gap is an intercept/base-rate artefact.</p>
+<p>At scenario level: crude-minus-net AUC excludes zero for both survival pairs (+0.0039 [+0.0023, +0.0054] and +0.0056 [+0.0037, +0.0074]); Brier crude-minus-net is −0.0020 [−0.0044, +0.0005] for CoxPH (includes zero) and −0.0031 [−0.0059, −0.0002] for XGBoost (excludes zero) — under covariate-dependent prepayment the Brier gain is small and, for CoxPH, indistinguishable from zero at scenario level. Net framing contrasts are significantly negative (CoxPH−LR AUC −0.0021 [−0.0031, −0.0012]; XGB-survival−XGB-binary −0.0038 [−0.0055, −0.0021]); the headline XGB-binary−CoxPH contrast is +0.0042 [−0.0004, +0.0089] and the within-binary algorithm contrast (XGB−LR) is +0.0021 [−0.0024, +0.0067] — both include zero at scenario level pooled over nonlinearity. Variant (code0−exclude) raw-Brier effects exclude zero by a wide margin, but see the calibration section: most of that gap is an intercept/base-rate artefact.</p>
 </section>
 <section id="calibration-and-the-label-construction-artefact" class="level2">
 <h2 class="anchored" data-anchor-id="calibration-and-the-label-construction-artefact">Calibration and the label-construction artefact</h2>
@@ -1441,7 +1452,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-<p>The raw Brier gap between variants is overwhelmingly an intercept (base-rate) artefact: dropping ambiguous non-defaults mechanically shifts the training prior (exclude h=36 mean prediction 0.457–0.458 vs prevalence 0.295; calibration intercept ≈ −1.0), even though prepayment is now covariate-dependent in DGP v3. Intercept recalibration collapses the pooled Brier gap from ~0.016–0.018 to ~0.002–0.004 (see variant table above) — a scoring-convention failure, not a discrimination failure (the AUC variant gap is only ~0.003–0.004 pooled). <code>code0</code> is also not calibrated in the large at h=36 (mean prediction 0.216–0.218 vs prevalence 0.295): matching the ground-truth <em>coding rule</em> does not match the <em>rate</em>, because training-view prevalence differs from test prevalence under censoring. Brier rankings in this report should therefore be read from <code>brier_recal</code> (report both), and the earlier “selection bias is the big lever” framing is withdrawn in favour of this base-rate explanation.</p>
+<p>The raw Brier gap between variants is overwhelmingly an intercept (base-rate) artefact: dropping ambiguous non-defaults mechanically shifts the training prior (exclude h=36 mean prediction 0.457–0.458 vs prevalence 0.295; calibration intercept ≈ −1.0). Intercept recalibration collapses the pooled Brier gap from ~0.016–0.018 to ~0.002–0.004 (see variant table above) — a scoring-convention failure, not a discrimination failure (the AUC variant gap is only ~0.003–0.004 pooled). That the residual gap is this small is empirical, not logical: DGP v3 prepayment is covariate-dependent, so <code>exclude</code> also selects on covariates predictive of default, and any resulting conditional-risk distortion happens to be second-order here.</p>
+<p><code>code0</code> is also not calibrated in the large at h=36 (mean prediction 0.216–0.218 vs prevalence 0.295), and this is <strong>not fixable by any model</strong> in this DGP. Two design features drive it: (i) in the training view, h=36 labels are observable only for loans originated in months 1–12 (true default-by-36 prevalence 0.225); and (ii) the exogenous vintage-drift term (0.3·((month−24.5)/24)) puts train months 1–36 at mean −0.075 log-hazard but test months 37–48 at +0.225, with test prevalence 0.295. No origination-time feature carries the drift, so every fitted model’s calibration intercept at h=36 necessarily absorbs this shift (code0: +0.65 to +0.76; crude-CIF variants: +0.41 to +0.46). Absolute out-of-time calibration is unattainable by construction here; Brier rankings should therefore be read from <code>brier_recal</code> (report both), and the earlier “selection bias is the big lever” framing is withdrawn in favour of the base-rate explanation.</p>
 </section>
 <section id="unseasoned-vintage-slice" class="level2">
 <h2 class="anchored" data-anchor-id="unseasoned-vintage-slice">Unseasoned-vintage slice</h2>

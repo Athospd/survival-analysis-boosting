@@ -1,7 +1,8 @@
 # Crude-incidence oracle (issue #4): Aalen-Johansen CIF of default
 # under the TRUE cause-specific hazards of the simulation DGP:
 #   default hazard: Weibull(shape, scale) x exp(linear_predictor)
-#   prepay hazard:  exponential(prepayment_rate) per scenario
+#   prepay hazard:  exponential(prepayment_rate) per loan
+#                   (covariate-dependent in DGP v3)
 #   maturity:       contract end at `installments` (no risk after)
 #   CIF_d(h|x) = sum_{t<=min(h, installments)} S_d(t-) S_p(t-)
 #                  * P(default at t | alive at t-, x)
