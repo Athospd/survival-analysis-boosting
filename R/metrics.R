@@ -19,7 +19,7 @@
 
 MODEL_ORDER <- c(
   "logistic_regression", "xgboost_binary", "coxph", "coxph_crude",
-  "xgboost_survival", "xgboost_survival_crude", "oracle"
+  "xgboost_survival", "xgboost_survival_crude", "oracle_crude", "oracle"
 )
 
 # Applicable (model, variant) combos: binary models carry the label-
@@ -30,7 +30,7 @@ model_variant_combos <- function() {
                 variant = c("exclude", "code0"), stringsAsFactors = FALSE),
     data.frame(
       model = c("coxph", "coxph_crude", "xgboost_survival",
-                "xgboost_survival_crude", "oracle"),
+                "xgboost_survival_crude", "oracle_crude", "oracle"),
       variant = "n/a", stringsAsFactors = FALSE
     )
   )
@@ -54,7 +54,8 @@ extract_binary_predictions <- function(fit_branches) {
 
 assemble_predictions <- function(fits_logistic, fits_xgboost_binary,
                                  survival_predictions, evaluation_test,
-                                 params, survival_crude_predictions = NULL) {
+                                 params, survival_crude_predictions = NULL,
+                                 oracle_crude = NULL) {
   binary_lr <- extract_binary_predictions(fits_logistic)
   binary_xb <- extract_binary_predictions(fits_xgboost_binary)
 
@@ -79,6 +80,24 @@ assemble_predictions <- function(fits_logistic, fits_xgboost_binary,
       stringsAsFactors = FALSE
     )
   }))
+
+  if (!is.null(oracle_crude)) {
+    test_keys <- paste(evaluation_test$scenario_id, evaluation_test$loan_id)
+    oracle_crude <- oracle_crude[
+      paste(oracle_crude$scenario_id, oracle_crude$loan_id) %in% test_keys, ]
+    oracle_crude_long <- do.call(rbind, lapply(params$horizons, function(h) {
+      data.frame(
+        scenario_id = oracle_crude$scenario_id,
+        model = "oracle_crude",
+        variant = "n/a",
+        horizon = h,
+        loan_id = oracle_crude$loan_id,
+        prob = oracle_crude[[paste0("oracle_CIF_", h)]],
+        stringsAsFactors = FALSE
+      )
+    }))
+    survival <- rbind(survival, oracle_crude_long)
+  }
 
   assembled <- rbind(binary_lr, binary_xb, survival, oracle)
   rownames(assembled) <- NULL
@@ -224,7 +243,11 @@ paired_auc_differences <- function(metrics, params) {
     c("coxph_crude", "n/a", "coxph", "n/a",
       "CoxPH crude (CIF) - CoxPH net"),
     c("xgboost_survival_crude", "n/a", "xgboost_survival", "n/a",
-      "XGB survival crude (CIF) - XGB survival net")
+      "XGB survival crude (CIF) - XGB survival net"),
+    c("coxph_crude", "n/a", "xgboost_binary", "code0",
+      "CoxPH crude (CIF) - XGB binary (code0)"),
+    c("xgboost_survival_crude", "n/a", "xgboost_binary", "code0",
+      "XGB survival crude (CIF) - XGB binary (code0)")
   )
   pairs <- expand.grid(
     scenario_id = unique(metrics$scenario_id),

@@ -269,12 +269,20 @@ list(
   # All model predictions (binary fits, survival Breslow probabilities,
   # oracle) assembled long; scored by AUC/KS/Brier against Month-84
   # evaluation-view ground truth (default-by-h, no exclusion).
+  # Crude-incidence oracle: Aalen-Johansen CIF under the true hazards
+  # (the ceiling for the scored crude estimand; oracle_S_* in the
+  # adapted views remains the net-risk reference).
+  tar_target(
+    oracle_crude,
+    compute_crude_oracle(simulated_all, plan_params)
+  ),
   tar_target(
     all_predictions,
     assemble_predictions(
       fits_logistic, fits_xgboost_binary, survival_predictions_all,
       evaluation_test_all, plan_params,
-      survival_crude_predictions = survival_crude_predictions_all
+      survival_crude_predictions = survival_crude_predictions_all,
+      oracle_crude = oracle_crude
     )
   ),
   tar_target(

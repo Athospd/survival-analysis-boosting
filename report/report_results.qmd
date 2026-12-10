@@ -91,7 +91,12 @@ knitr::kable(aggregate(cbind(auc, brier) ~ combo + censoring_rate, data = h36, m
 
 Pooled, crude variants lead on both metrics (AUC 0.8204/0.8201 vs net
 0.8161/0.8142; Brier 0.1031/0.1014 vs 0.1131/0.1122 — now at code0
-binary level and ahead of the net-risk oracle). The Brier gain grows
+binary level and ahead of the net-risk oracle). The proper ceiling
+for the scored crude estimand is the crude-incidence oracle
+(`oracle_crude`: Aalen–Johansen under the true hazards; pooled AUC
+0.8239, Brier 0.1005 — above every fitted model, as a ceiling
+should be; the net-risk `oracle` is retained only as a secondary
+reference). The Brier gain grows
 with censoring rate (see h=36 table above), as theory predicts: the
 more loans exit by prepayment, the more net-risk probabilities
 overshoot crude incidence. Mean CIFs track observed crude default
@@ -164,6 +169,13 @@ Key readings:
 - **Framing for the linear pair** (CoxPH − LR code0): −0.0026.
 - **Headline contrast** (XGB binary code0 − CoxPH): +0.0025
   (SD 0.0073, 22/36 wins) — a coin flip dressed as a small mean edge.
+- **Crude survival vs binary** (paired, issue #4): CoxPH-crude −
+  XGB-binary(code0) = +0.0017 (wins 24/36; scenario-cluster CI
+  includes zero); XGB-survival-crude − XGB-binary(code0) = +0.0015
+  (wins 30/36; cluster CI [+0.0006, +0.0023] excludes zero, Brier
+  −0.0010 [−0.0015, −0.0005] also excludes zero). With the crude
+  estimand, survival framing is tied-to-slightly-ahead of binary —
+  unlike the net-risk framing contrasts above.
 
 ## Paired confidence intervals
 
@@ -280,13 +292,14 @@ knitr::kable(gap_tbl, digits = 4,
              caption = "Mean AUC gap to oracle by combo (positive = room left on the table)")
 ```
 
-On ranking, every fitted model is within ~0.005 AUC of the (net-risk)
-oracle — the crude variants even edge fractionally above it, since
-their ranking targets the crude estimand being scored. (On Brier the
-oracle is *not* the ceiling: it is a net-risk probability scored
-against crude-incidence ground truth, so code0 binary and crude-CIF
-models beat it — see Conclusion.) The eight-feature DGP leaves little
-signal beyond what a linear model already captures.
+On ranking, every fitted model is within ~0.005 AUC of the
+crude-incidence oracle (`oracle_crude`, the ceiling for the scored
+estimand; the gap table below is against the net-risk oracle, which
+crude variants can edge above on AUC since their ranking targets
+the crude estimand). (On Brier the *net* oracle is not the ceiling —
+it is scored against crude ground truth — but `oracle_crude` is:
+pooled Brier 0.1005, ahead of every fitted model.) The eight-feature
+DGP leaves little signal beyond what a linear model already captures.
 
 ## Provenance
 
