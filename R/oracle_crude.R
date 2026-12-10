@@ -15,10 +15,9 @@ compute_crude_oracle <- function(simulated, params) {
   max_h <- max(horizons)
   out <- do.call(rbind, lapply(sort(unique(simulated$scenario_id)), function(scen) {
     s <- simulated[simulated$scenario_id == scen, ]
-    if (length(unique(s$prepayment_rate)) != 1L) {
-      stop("scenario ", scen, " has multiple prepayment_rate values", call. = FALSE)
-    }
-    lambda_p <- s$prepayment_rate[1]
+    # Per-loan prepayment rates since DGP v3 (covariate-dependent);
+    # constant within scenario before that.
+    lambda_p <- s$prepayment_rate
     k <- s$weibull_shape[1]; scale <- s$weibull_scale[1]
     risk_d <- exp(s$linear_predictor)
     cif <- numeric(nrow(s))

@@ -25,9 +25,10 @@ Purpose: validate the pipeline and methodology against known ground truth before
 - `credit_card_spend`: monthly card spending, log-normal increasing in latent risk + noise.
 
 **Generative design (Cox-type)**:
-- Baseline hazard (Weibull) x `exp(linear terms + interaction term)`. Linear terms are in the observed features (utilization, log amount limit, installments, grace days, bureau score, interest rate, log card spend), so Cox PH is correctly specified at nonlinearity = none. Non-linearity levels (none/moderate/strong; log-hazard boosts 0 / 0.8 / 1.6, strengthened from the original 0 / 0.6 / 1.2) are realized via business-grounded interaction flags: `(utilization_ratio > 0.9 & grace_days >= 45) OR (bureau_score < 620 & utilization_ratio > 0.75)` (~11% prevalence), not a generic abstract term.
+- Baseline hazard (Weibull) x `exp(linear terms + interaction term)`. Linear terms are in the observed features (utilization, log amount limit, installments, grace days, bureau score, interest rate, log card spend), so Cox PH is correctly specified at nonlinearity = none up to the exogenous vintage-drift term below. Non-linearity levels (none/moderate/strong; log-hazard boosts 0 / 0.8 / 1.6, strengthened from the original 0 / 0.6 / 1.2) are realized via business-grounded interaction flags: `(utilization_ratio > 0.9 & grace_days >= 45) OR (bureau_score < 620 & utilization_ratio > 0.75) OR (0.4 <= utilization_ratio <= 0.7 & bureau_score < 680 & grace_days >= 45)` (~16% prevalence; the third, mid-risk flag **reorders** risk rather than only amplifying the top-ranked group), not a generic abstract term.
+- **Vintage drift** (issue #3): log-hazard += `0.3 * ((origination_month - 24.5) / 24)` — later cohorts are riskier at equal covariates. Drift is exogenous (origination month is not a model feature), so it exercises the two-date/seasoning design and breaks strict correct-specification in a controlled way.
 - Survival clock starts at `first_due_date = origination_date + grace_days` (avoids immortal-time bias in the grace period); `grace_days` is ALSO kept as a covariate/feature, since it independently correlates with latent risk.
-- Draw event time from the hazard; independently draw a prepayment time per scenario's target rate.
+- Draw event time from the hazard; draw a **covariate-dependent** prepayment time: per-loan exponential hazard = scenario base rate (calibrated so the marginal prepaid share hits the scenario target) × `exp(0.045*(int_rate-12) - 0.6*(utilization-0.5) + 0.0025*(bureau_score-680))` — high-rate/low-utilization/high-bureau borrowers prepay faster (refinance incentive + ability), so censoring is informative by construction (issue #3).
 - `event_time = min(event_time_raw, prepay_time, installments)` -- i.e. administrative censoring at contract maturity is `installments`, not a fixed 36. The adapter/schema distinguishes:
   - **contract maturity** (`event_time == installments`, loan completed its term without defaulting -- a true censoring-at-completion case), vs.
   - **early prepayment** (`event_time < installments` and not a default) -- censored early, vs.
@@ -82,6 +83,7 @@ One comparison table/plot per horizon plus a summary across horizons.
 (IPCW C-index considered and explicitly deferred/out of scope for now.)
 
 ## Algorithm notes
+- `log_amount_lend` was dropped from the model feature set in DGP v3 (exact combination of log amount limit + log utilization; collinearity penalised the unpenalized linear arms). The DGP amount variable `amount_lend` itself is unchanged. (A GAM benchmark was considered for #3 and explicitly dropped by decision — not part of the model grid.)
 - XGBoost survival uses `survival:cox` objective only (not AFT) -- revisit AFT only if `survival:cox` shows clear tie-related instability from discrete monthly time.
 - XGBoost binary and XGBoost-survival are tuned independently (separate hyperparameter search, grouped CV by origination month/cohort) -- survival gradients scale differently than log-loss gradients.
 

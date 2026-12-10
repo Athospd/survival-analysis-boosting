@@ -118,7 +118,8 @@ $$\text{lp}_{\text{linear}} = `r params$eta_coefs$utilization`(\text{utilization
  + `r params$eta_coefs$grace_days`(\text{grace\_days}-30)
  + `r params$eta_coefs$bureau_score`\cdot\frac{\text{bureau\_score}-680}{100}
  + `r params$eta_coefs$int_rate`(\text{int\_rate}-12)
- + `r params$eta_coefs$log_card_spend`\cdot z_{\text{log card spend}}$$
+ + `r params$eta_coefs$log_card_spend`\cdot z_{\text{log card spend}}
+ + `r params$vintage_drift_coef`\cdot\frac{\text{origination\_month}-24.5}{24}\ \text{(vintage drift, not a feature)}$$
 
 Three further origination-time features are generated from the same
 latent risk (mirroring the real-data feature set): `bureau_score`
@@ -129,9 +130,13 @@ above, preserving correct CoxPH specification at nonlinearity = none.
 
 Non-linearity enters only through business-grounded interaction flags,
 $\mathbb{1}[(\text{utilization} > 0.9 \ \text{and}\ \text{grace\_days} \ge 45)
-\ \text{or}\ (\text{bureau\_score} < 620 \ \text{and}\ \text{utilization} > 0.75)]$
-(~11% prevalence), with log-hazard boost by scenario level
-(strengthened to 0 / 0.8 / 1.6 from the original 0 / 0.6 / 1.2):
+\ \text{or}\ (\text{bureau\_score} < 620 \ \text{and}\ \text{utilization} > 0.75)
+\ \text{or}\ (0.4 \le \text{utilization} \le 0.7 \ \text{and}\ \text{bureau\_score} < 680
+\ \text{and}\ \text{grace\_days} \ge 45)]$
+(~16% prevalence; the third, mid-risk flag reorders risk rather than
+only amplifying the already-top-ranked group — issue #3), with
+log-hazard boost by scenario level (strengthened to 0 / 0.8 / 1.6
+from the original 0 / 0.6 / 1.2):
 
 ```{r}
 gamma_tbl <- data.frame(
@@ -173,7 +178,12 @@ ggplot(fig, aes(horizon, survival, linetype = source, colour = nonlinearity_leve
 
 ## 3. Prepayment (censoring) calibration
 
-Prepayment time is an independent exponential draw. Its rate is
+Prepayment time is a **covariate-dependent** exponential draw
+(issue #3): the per-loan hazard is the scenario base rate times
+$\exp(0.045(\text{int\_rate}-12) - 0.6(\text{utilization}-0.5)
++ 0.0025(\text{bureau\_score}-680))$ — high-rate, low-utilization,
+high-bureau borrowers prepay faster (refinance incentive + ability),
+so censoring is informative by construction. The base rate is
 root-solved per scenario so that
 $P(\text{prepay before default/maturity})$ equals the scenario's
 target censoring rate on the drawn event times. Contract maturity at

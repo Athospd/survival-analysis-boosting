@@ -177,6 +177,15 @@ ks_statistic <- function(y, score) {
 
 brier_score <- function(y, prob) mean((prob - y)^2)
 
+# Lift at a fixed approval fraction: prevalence among the top-scored
+# fraction divided by overall prevalence (decision-relevant, sensitive
+# to top-tail ranking where AUC is not).
+lift_at_fraction <- function(y, prob, frac = 0.1) {
+  k <- max(1L, ceiling(frac * length(y)))
+  top <- order(-prob)[seq_len(k)]
+  mean(y[top]) / mean(y)
+}
+
 log_loss_score <- function(y, prob) {
   p <- pmin(pmax(prob, 1e-15), 1 - 1e-15)
   -mean(y * log(p) + (1 - y) * log(1 - p))
@@ -342,6 +351,7 @@ compute_metrics <- function(predictions, evaluation_test, scenario_grid, params)
       log_loss = log_loss_score(s$y, s$prob),
       calib_intercept = calib$calib_intercept,
       calib_slope = calib$calib_slope,
+      lift10 = lift_at_fraction(s$y, s$prob, 0.1),
       stringsAsFactors = FALSE
     )
   })
