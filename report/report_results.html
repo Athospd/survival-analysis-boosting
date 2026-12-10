@@ -107,7 +107,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="results" class="level1">
 <h1>Results</h1>
-<p>All numbers come from the <code>metrics_table</code> target (252 rows: 9 scenarios x applicable model x variant x 4 horizons), scored on the shared Month-84 test population. Means below average over scenarios unless stated. The oracle is a reference column, not a competitor.</p>
+<p>All numbers come from the <code>metrics_table</code> target (360 rows: 9 scenarios x applicable model x variant x 4 horizons), scored on the shared Month-84 test population. Means below average over scenarios unless stated. The oracle is a reference column, not a competitor.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
@@ -147,73 +147,73 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.830</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.818</td>
 <td style="text-align: right;">0.830</td>
+<td style="text-align: right;">0.840</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression | code0</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.818</td>
 <td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.837</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.813</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.817</td>
+<td style="text-align: right;">0.823</td>
+<td style="text-align: right;">0.821</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
-<td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.817</td>
-<td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.823</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.832</td>
+<td style="text-align: right;">0.836</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
-<td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.817</td>
-<td style="text-align: right;">0.826</td>
-<td style="text-align: right;">0.834</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.837</td>
+<td style="text-align: right;">0.846</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | code0</td>
-<td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.811</td>
-<td style="text-align: right;">0.822</td>
-<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.817</td>
+<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.832</td>
+<td style="text-align: right;">0.840</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | exclude</td>
-<td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.811</td>
-<td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.817</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.829</td>
+<td style="text-align: right;">0.827</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
-<td style="text-align: right;">0.815</td>
-<td style="text-align: right;">0.812</td>
-<td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.815</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.824</td>
+<td style="text-align: right;">0.827</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
-<td style="text-align: right;">0.815</td>
-<td style="text-align: right;">0.812</td>
-<td style="text-align: right;">0.822</td>
-<td style="text-align: right;">0.830</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.832</td>
+<td style="text-align: right;">0.842</td>
 </tr>
 </tbody>
 </table>
@@ -238,79 +238,79 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
-<td style="text-align: right;">0.064</td>
-<td style="text-align: right;">0.098</td>
-<td style="text-align: right;">0.133</td>
-<td style="text-align: right;">0.157</td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">0.113</td>
+<td style="text-align: right;">0.139</td>
+<td style="text-align: right;">0.151</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
-<td style="text-align: right;">0.064</td>
-<td style="text-align: right;">0.097</td>
-<td style="text-align: right;">0.123</td>
-<td style="text-align: right;">0.129</td>
+<td style="text-align: right;">0.080</td>
+<td style="text-align: right;">0.115</td>
+<td style="text-align: right;">0.138</td>
+<td style="text-align: right;">0.142</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression | code0</td>
-<td style="text-align: right;">0.064</td>
-<td style="text-align: right;">0.098</td>
-<td style="text-align: right;">0.124</td>
-<td style="text-align: right;">0.131</td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">0.115</td>
+<td style="text-align: right;">0.141</td>
+<td style="text-align: right;">0.148</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
-<td style="text-align: right;">0.064</td>
-<td style="text-align: right;">0.103</td>
-<td style="text-align: right;">0.163</td>
-<td style="text-align: right;">0.223</td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">0.114</td>
+<td style="text-align: right;">0.157</td>
+<td style="text-align: right;">0.202</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
-<td style="text-align: right;">0.062</td>
-<td style="text-align: right;">0.095</td>
-<td style="text-align: right;">0.130</td>
-<td style="text-align: right;">0.156</td>
+<td style="text-align: right;">0.075</td>
+<td style="text-align: right;">0.109</td>
+<td style="text-align: right;">0.142</td>
+<td style="text-align: right;">0.168</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
-<td style="text-align: right;">0.062</td>
-<td style="text-align: right;">0.094</td>
-<td style="text-align: right;">0.120</td>
-<td style="text-align: right;">0.126</td>
+<td style="text-align: right;">0.075</td>
+<td style="text-align: right;">0.107</td>
+<td style="text-align: right;">0.130</td>
+<td style="text-align: right;">0.134</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | code0</td>
-<td style="text-align: right;">0.062</td>
-<td style="text-align: right;">0.095</td>
-<td style="text-align: right;">0.122</td>
-<td style="text-align: right;">0.130</td>
+<td style="text-align: right;">0.078</td>
+<td style="text-align: right;">0.112</td>
+<td style="text-align: right;">0.138</td>
+<td style="text-align: right;">0.146</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | exclude</td>
-<td style="text-align: right;">0.063</td>
-<td style="text-align: right;">0.099</td>
-<td style="text-align: right;">0.160</td>
-<td style="text-align: right;">0.217</td>
+<td style="text-align: right;">0.077</td>
+<td style="text-align: right;">0.111</td>
+<td style="text-align: right;">0.154</td>
+<td style="text-align: right;">0.197</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
-<td style="text-align: right;">0.062</td>
-<td style="text-align: right;">0.096</td>
-<td style="text-align: right;">0.132</td>
-<td style="text-align: right;">0.160</td>
+<td style="text-align: right;">0.077</td>
+<td style="text-align: right;">0.110</td>
+<td style="text-align: right;">0.138</td>
+<td style="text-align: right;">0.153</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
-<td style="text-align: right;">0.062</td>
-<td style="text-align: right;">0.095</td>
-<td style="text-align: right;">0.121</td>
-<td style="text-align: right;">0.127</td>
+<td style="text-align: right;">0.077</td>
+<td style="text-align: right;">0.111</td>
+<td style="text-align: right;">0.136</td>
+<td style="text-align: right;">0.140</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>Reading guide: rankings (AUC) are tightly bunched — every fitted model sits within ~0.005 AUC of the oracle at most horizons. Raw Brier separates the label-construction variants far more than the algorithms, but that gap is mostly a <strong>base-rate artefact</strong> (issue #5): <code>exclude</code> training drops ambiguous non-defaults, inflating its training prevalence (at h=36 it targets ~0.42-0.47 mean prediction vs 0.245 test prevalence), while <code>code0</code> slightly <em>under</em>states it (0.216 vs 0.245). Intercept-only recalibration to test prevalence removes most of the raw Brier gap (see Calibration section below) — it is not evidence of covariate selection bias, because in this DGP prepayment is covariate-independent so dropping ambiguous rows changes the prior, not the conditional risk. Survival <em>net-risk</em> probabilities carry a separate structural Brier penalty under this crude-incidence coding, most visible at h=36; the crude-CIF variants below remove that penalty by construction.</p>
+<p>Reading guide: rankings (AUC) are tightly bunched — every fitted model sits within ~0.005 AUC of the oracle at most horizons. Raw Brier separates the label-construction variants far more than the algorithms, but that gap is mostly a <strong>base-rate artefact</strong> (issue #5): <code>exclude</code> training drops ambiguous non-defaults, inflating its training prevalence (at h=36 it targets mean prediction 0.457–0.458 vs 0.295 test prevalence), while <code>code0</code> understates it (0.216–0.218 vs 0.295; much of the latter gap is the exogenous vintage drift — see the Calibration section). Intercept-only recalibration to test prevalence removes most of the raw Brier gap (see Calibration section below), so the gap is predominantly a base-rate artefact. It is not purely one by construction: DGP v3 prepayment is covariate-dependent, so <code>exclude</code> also selects on covariates that predict default; that any residual conditional-risk distortion is second-order (~0.002–0.004 after recalibration) is an empirical finding in this DGP, not a logical implication. Survival <em>net-risk</em> probabilities carry a separate structural Brier penalty under this crude-incidence coding, most visible at h=36; the crude-CIF variants below remove that penalty by construction.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(auc_h, <span class="fu">aes</span>(horizon, auc, <span class="at">colour =</span> combo)) <span class="sc">+</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
@@ -351,92 +351,92 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8148</td>
-<td style="text-align: right;">0.1148</td>
+<td style="text-align: right;">0.8198</td>
+<td style="text-align: right;">0.1257</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8215</td>
-<td style="text-align: right;">0.1105</td>
+<td style="text-align: right;">0.8258</td>
+<td style="text-align: right;">0.1258</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8256</td>
-<td style="text-align: right;">0.1074</td>
+<td style="text-align: right;">0.8338</td>
+<td style="text-align: right;">0.1170</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8134</td>
-<td style="text-align: right;">0.1139</td>
+<td style="text-align: right;">0.8221</td>
+<td style="text-align: right;">0.1231</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8223</td>
-<td style="text-align: right;">0.1083</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">coxph</td>
-<td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8225</td>
-<td style="text-align: right;">0.1130</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">coxph_crude</td>
-<td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8266</td>
-<td style="text-align: right;">0.1057</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">oracle_crude</td>
-<td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.8300</td>
-<td style="text-align: right;">0.1030</td>
+<td style="text-align: right;">0.1222</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">coxph</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.8290</td>
+<td style="text-align: right;">0.1202</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">coxph_crude</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.8325</td>
+<td style="text-align: right;">0.1202</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">oracle_crude</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.8393</td>
+<td style="text-align: right;">0.1132</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8213</td>
-<td style="text-align: right;">0.1117</td>
+<td style="text-align: right;">0.8301</td>
+<td style="text-align: right;">0.1183</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8269</td>
-<td style="text-align: right;">0.1038</td>
+<td style="text-align: right;">0.8352</td>
+<td style="text-align: right;">0.1178</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8109</td>
-<td style="text-align: right;">0.1114</td>
+<td style="text-align: right;">0.8193</td>
+<td style="text-align: right;">0.1157</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8130</td>
-<td style="text-align: right;">0.0931</td>
+<td style="text-align: right;">0.8214</td>
+<td style="text-align: right;">0.1098</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8161</td>
-<td style="text-align: right;">0.0910</td>
+<td style="text-align: right;">0.8271</td>
+<td style="text-align: right;">0.1039</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8078</td>
-<td style="text-align: right;">0.1112</td>
+<td style="text-align: right;">0.8172</td>
+<td style="text-align: right;">0.1161</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8110</td>
-<td style="text-align: right;">0.0920</td>
+<td style="text-align: right;">0.8208</td>
+<td style="text-align: right;">0.1083</td>
 </tr>
 </tbody>
 </table>
@@ -459,121 +459,121 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8252</td>
-<td style="text-align: right;">0.1527</td>
+<td style="text-align: right;">0.8347</td>
+<td style="text-align: right;">0.1518</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8433</td>
-<td style="text-align: right;">0.1392</td>
+<td style="text-align: right;">0.8513</td>
+<td style="text-align: right;">0.1506</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8300</td>
-<td style="text-align: right;">0.1499</td>
+<td style="text-align: right;">0.8411</td>
+<td style="text-align: right;">0.1565</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8477</td>
-<td style="text-align: right;">0.1364</td>
+<td style="text-align: right;">0.8584</td>
+<td style="text-align: right;">0.1401</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8217</td>
-<td style="text-align: right;">0.1552</td>
+<td style="text-align: right;">0.8334</td>
+<td style="text-align: right;">0.1519</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8455</td>
-<td style="text-align: right;">0.1374</td>
+<td style="text-align: right;">0.8547</td>
+<td style="text-align: right;">0.1478</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8243</td>
-<td style="text-align: right;">0.1545</td>
+<td style="text-align: right;">0.8345</td>
+<td style="text-align: right;">0.1483</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8349</td>
-<td style="text-align: right;">0.1333</td>
+<td style="text-align: right;">0.8436</td>
+<td style="text-align: right;">0.1453</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8289</td>
-<td style="text-align: right;">0.1538</td>
+<td style="text-align: right;">0.8409</td>
+<td style="text-align: right;">0.1634</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8382</td>
-<td style="text-align: right;">0.1309</td>
+<td style="text-align: right;">0.8495</td>
+<td style="text-align: right;">0.1376</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.8322</td>
+<td style="text-align: right;">0.1491</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_survival_crude</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.8456</td>
+<td style="text-align: right;">0.1438</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">coxph</td>
+<td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.8208</td>
-<td style="text-align: right;">0.1560</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">xgboost_survival_crude</td>
-<td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8355</td>
-<td style="text-align: right;">0.1320</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">coxph</td>
-<td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8069</td>
-<td style="text-align: right;">0.1647</td>
+<td style="text-align: right;">0.1517</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8117</td>
-<td style="text-align: right;">0.1136</td>
+<td style="text-align: right;">0.8254</td>
+<td style="text-align: right;">0.1292</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8107</td>
-<td style="text-align: right;">0.1648</td>
+<td style="text-align: right;">0.8261</td>
+<td style="text-align: right;">0.1837</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8150</td>
-<td style="text-align: right;">0.1115</td>
+<td style="text-align: right;">0.8309</td>
+<td style="text-align: right;">0.1233</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8025</td>
-<td style="text-align: right;">0.1676</td>
+<td style="text-align: right;">0.8166</td>
+<td style="text-align: right;">0.1566</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8102</td>
-<td style="text-align: right;">0.1126</td>
+<td style="text-align: right;">0.8247</td>
+<td style="text-align: right;">0.1281</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>Pooled, crude variants lead on both metrics (AUC 0.8204/0.8201 vs net 0.8161/0.8142; Brier 0.1031/0.1014 vs 0.1131/0.1122 — now at code0 binary level and ahead of the net-risk oracle). The proper ceiling for the scored crude estimand is the crude-incidence oracle (<code>oracle_crude</code>: Aalen–Johansen under the true hazards; pooled AUC 0.8239, Brier 0.1005 — above every fitted model, as a ceiling should be; the net-risk <code>oracle</code> is retained only as a secondary reference). The Brier gain grows with censoring rate (see h=36 table above), as theory predicts: the more loans exit by prepayment, the more net-risk probabilities overshoot crude incidence. Mean CIFs track observed crude default incidence closely at every horizon.</p>
+<p>Pooled, crude variants lead on both metrics (AUC 0.8266/0.8287 vs net 0.8227/0.8231; Brier 0.1186/0.1161 vs 0.1205/0.1192 — now at code0 binary level and ahead of the net-risk oracle). The proper ceiling for the scored crude estimand is the crude-incidence oracle (<code>oracle_crude</code>: Aalen–Johansen under the true hazards; pooled AUC 0.8334, Brier 0.1114 — above every fitted model, as a ceiling should be; the net-risk <code>oracle</code> is retained only as a secondary reference). The Brier gain grows with censoring rate (see h=36 table above), as theory predicts: the more loans exit by prepayment, the more net-risk probabilities overshoot crude incidence. Mean CIFs track observed crude default incidence closely at every horizon.</p>
 </section>
 <section id="summary-across-horizons-and-the-scenario-grid" class="level2">
 <h2 class="anchored" data-anchor-id="summary-across-horizons-and-the-scenario-grid">Summary across horizons and the scenario grid</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>summary_tbl <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, ks, brier) <span class="sc">~</span> combo, <span class="at">data =</span> metrics, mean)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>summary_tbl <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, ks, brier, lift10) <span class="sc">~</span> combo, <span class="at">data =</span> metrics, mean)</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(summary_tbl, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Overall means by model x variant"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
@@ -585,68 +585,79 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <th style="text-align: right;">auc</th>
 <th style="text-align: right;">ks</th>
 <th style="text-align: right;">brier</th>
+<th style="text-align: right;">lift10</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.484</td>
-<td style="text-align: right;">0.113</td>
+<td style="text-align: right;">0.823</td>
+<td style="text-align: right;">0.497</td>
+<td style="text-align: right;">0.121</td>
+<td style="text-align: right;">3.300</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
-<td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.491</td>
-<td style="text-align: right;">0.103</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.503</td>
+<td style="text-align: right;">0.119</td>
+<td style="text-align: right;">3.323</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression | code0</td>
-<td style="text-align: right;">0.819</td>
-<td style="text-align: right;">0.489</td>
-<td style="text-align: right;">0.104</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.501</td>
+<td style="text-align: right;">0.121</td>
+<td style="text-align: right;">3.316</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
-<td style="text-align: right;">0.815</td>
-<td style="text-align: right;">0.482</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.490</td>
 <td style="text-align: right;">0.138</td>
+<td style="text-align: right;">3.256</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
-<td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.490</td>
-<td style="text-align: right;">0.111</td>
+<td style="text-align: right;">0.830</td>
+<td style="text-align: right;">0.510</td>
+<td style="text-align: right;">0.123</td>
+<td style="text-align: right;">3.460</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
-<td style="text-align: right;">0.824</td>
-<td style="text-align: right;">0.496</td>
-<td style="text-align: right;">0.100</td>
+<td style="text-align: right;">0.833</td>
+<td style="text-align: right;">0.515</td>
+<td style="text-align: right;">0.111</td>
+<td style="text-align: right;">3.469</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | code0</td>
-<td style="text-align: right;">0.819</td>
-<td style="text-align: right;">0.490</td>
-<td style="text-align: right;">0.102</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.507</td>
+<td style="text-align: right;">0.118</td>
+<td style="text-align: right;">3.405</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | exclude</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.485</td>
+<td style="text-align: right;">0.823</td>
+<td style="text-align: right;">0.497</td>
 <td style="text-align: right;">0.135</td>
+<td style="text-align: right;">3.371</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
-<td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.483</td>
-<td style="text-align: right;">0.112</td>
+<td style="text-align: right;">0.823</td>
+<td style="text-align: right;">0.501</td>
+<td style="text-align: right;">0.119</td>
+<td style="text-align: right;">3.391</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
-<td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.491</td>
-<td style="text-align: right;">0.101</td>
+<td style="text-align: right;">0.829</td>
+<td style="text-align: right;">0.509</td>
+<td style="text-align: right;">0.116</td>
+<td style="text-align: right;">3.411</td>
 </tr>
 </tbody>
 </table>
@@ -682,158 +693,158 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.815</td>
+<td style="text-align: right;">0.820</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.826</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.823</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.823</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.827</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.826</td>
+<td style="text-align: right;">0.834</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.828</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.827</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.813</td>
+<td style="text-align: right;">0.822</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.830</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.823</td>
+<td style="text-align: right;">0.829</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.832</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.831</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.827</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.826</td>
+<td style="text-align: right;">0.836</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.839</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">xgboost_binary | code0</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.833</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.830</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">xgboost_binary | code0</td>
-<td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.825</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">xgboost_binary | exclude</td>
-<td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.823</td>
-</tr>
-<tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.821</td>
+<td style="text-align: right;">0.830</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.835</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.811</td>
+<td style="text-align: right;">0.819</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.813</td>
+<td style="text-align: right;">0.821</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.820</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.803</td>
+<td style="text-align: right;">0.809</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">0.825</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.827</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.810</td>
+<td style="text-align: right;">0.820</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.805</td>
+<td style="text-align: right;">0.811</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.808</td>
+<td style="text-align: right;">0.817</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.811</td>
+<td style="text-align: right;">0.821</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>AUC rises with nonlinearity level for every model (the interaction makes high-risk loans easier to separate), and falls modestly as the censoring/prepayment rate grows — roughly equally for all models. No model’s advantage grows systematically with censoring rate.</p>
+<p>AUC rises with nonlinearity level for every model (the interaction makes high-risk loans easier to separate), and falls modestly as the censoring/prepayment rate grows — roughly equally for all models. No model’s advantage grows systematically with censoring rate. <code>lift10</code> (top-decile lift, a metric sensitive to the top of the risk ranking rather than average ranking) is included in the summary table above; pooled values are 3.26–3.47 for every model, so it does not discriminate between them in this DGP either.</p>
 </section>
 <section id="paired-contrasts-the-hypothesis-decomposition" class="level2">
 <h2 class="anchored" data-anchor-id="paired-contrasts-the-hypothesis-decomposition">Paired contrasts (the hypothesis decomposition)</h2>
@@ -870,93 +881,93 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">XGB binary (code0) - CoxPH</td>
-<td style="text-align: right;">0.0025</td>
-<td style="text-align: right;">0.0073</td>
-<td style="text-align: right;">22</td>
+<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">0.0078</td>
+<td style="text-align: right;">24</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">-0.0007</td>
-<td style="text-align: right;">0.0016</td>
-<td style="text-align: right;">0.0067</td>
+<td style="text-align: right;">-0.0005</td>
+<td style="text-align: right;">0.0027</td>
+<td style="text-align: right;">0.0105</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">CoxPH - LR (code0)</td>
-<td style="text-align: right;">-0.0026</td>
-<td style="text-align: right;">0.0040</td>
-<td style="text-align: right;">14</td>
+<td style="text-align: right;">-0.0021</td>
+<td style="text-align: right;">0.0035</td>
+<td style="text-align: right;">10</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">-0.0026</td>
-<td style="text-align: right;">-0.0025</td>
-<td style="text-align: right;">-0.0025</td>
+<td style="text-align: right;">-0.0028</td>
+<td style="text-align: right;">-0.0019</td>
+<td style="text-align: right;">-0.0017</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival - XGB binary (code0)</td>
-<td style="text-align: right;">-0.0045</td>
+<td style="text-align: right;">-0.0038</td>
 <td style="text-align: right;">0.0074</td>
-<td style="text-align: right;">15</td>
+<td style="text-align: right;">16</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">-0.0048</td>
-<td style="text-align: right;">-0.0046</td>
-<td style="text-align: right;">-0.0040</td>
+<td style="text-align: right;">-0.0053</td>
+<td style="text-align: right;">-0.0042</td>
+<td style="text-align: right;">-0.0019</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">XGB survival - CoxPH</td>
-<td style="text-align: right;">-0.0019</td>
-<td style="text-align: right;">0.0040</td>
-<td style="text-align: right;">14</td>
+<td style="text-align: right;">0.0004</td>
+<td style="text-align: right;">0.0070</td>
+<td style="text-align: right;">16</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">-0.0055</td>
-<td style="text-align: right;">-0.0030</td>
-<td style="text-align: right;">0.0027</td>
+<td style="text-align: right;">-0.0058</td>
+<td style="text-align: right;">-0.0015</td>
+<td style="text-align: right;">0.0086</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB binary (code0) - LR (code0)</td>
-<td style="text-align: right;">0.0000</td>
-<td style="text-align: right;">0.0046</td>
-<td style="text-align: right;">20</td>
+<td style="text-align: right;">0.0021</td>
+<td style="text-align: right;">0.0063</td>
+<td style="text-align: right;">23</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">-0.0034</td>
-<td style="text-align: right;">-0.0009</td>
-<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">-0.0033</td>
+<td style="text-align: right;">0.0008</td>
+<td style="text-align: right;">0.0088</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">CoxPH crude (CIF) - CoxPH net</td>
-<td style="text-align: right;">0.0043</td>
-<td style="text-align: right;">0.0057</td>
-<td style="text-align: right;">29</td>
+<td style="text-align: right;">0.0039</td>
+<td style="text-align: right;">0.0052</td>
+<td style="text-align: right;">27</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.0046</td>
-<td style="text-align: right;">0.0046</td>
-<td style="text-align: right;">0.0035</td>
+<td style="text-align: right;">0.0047</td>
+<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">0.0026</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival crude (CIF) - XGB survival net</td>
-<td style="text-align: right;">0.0059</td>
-<td style="text-align: right;">0.0076</td>
+<td style="text-align: right;">0.0056</td>
+<td style="text-align: right;">0.0070</td>
 <td style="text-align: right;">30</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.0064</td>
 <td style="text-align: right;">0.0066</td>
-<td style="text-align: right;">0.0048</td>
+<td style="text-align: right;">0.0063</td>
+<td style="text-align: right;">0.0038</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">CoxPH crude (CIF) - XGB binary (code0)</td>
-<td style="text-align: right;">0.0017</td>
-<td style="text-align: right;">0.0043</td>
-<td style="text-align: right;">24</td>
+<td style="text-align: right;">-0.0004</td>
+<td style="text-align: right;">0.0063</td>
+<td style="text-align: right;">19</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.0054</td>
-<td style="text-align: right;">0.0030</td>
-<td style="text-align: right;">-0.0032</td>
+<td style="text-align: right;">0.0052</td>
+<td style="text-align: right;">0.0015</td>
+<td style="text-align: right;">-0.0079</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival crude (CIF) - XGB binary (code0)</td>
-<td style="text-align: right;">0.0015</td>
-<td style="text-align: right;">0.0019</td>
-<td style="text-align: right;">30</td>
+<td style="text-align: right;">0.0018</td>
+<td style="text-align: right;">0.0022</td>
+<td style="text-align: right;">31</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.0016</td>
+<td style="text-align: right;">0.0013</td>
 <td style="text-align: right;">0.0021</td>
-<td style="text-align: right;">0.0007</td>
+<td style="text-align: right;">0.0019</td>
 </tr>
 </tbody>
 </table>
@@ -999,15 +1010,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression</td>
-<td style="text-align: right;">0.0041</td>
-<td style="text-align: right;">-0.0340</td>
-<td style="text-align: right;">-0.0032</td>
+<td style="text-align: right;">0.0050</td>
+<td style="text-align: right;">-0.0175</td>
+<td style="text-align: right;">-0.0035</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary</td>
-<td style="text-align: right;">0.0026</td>
-<td style="text-align: right;">-0.0323</td>
-<td style="text-align: right;">-0.0015</td>
+<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">-0.0164</td>
+<td style="text-align: right;">-0.0021</td>
 </tr>
 </tbody>
 </table>
@@ -1015,16 +1026,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>Key readings:</p>
 <ul>
-<li><strong>Algorithm within binary framing</strong> (XGB binary − LR, code0): −0.0000 overall, but monotone in nonlinearity (−0.0034 / −0.0009 / +0.0042) — boosting’s edge appears only where the DGP is actually non-linear, as designed.</li>
-<li><strong>Framing within XGBoost</strong> (survival:cox − binary code0): −0.0045 — net-risk survival framing does <em>not</em> improve ranking here.</li>
-<li><strong>Framing for the linear pair</strong> (CoxPH − LR code0): −0.0026.</li>
-<li><strong>Headline contrast</strong> (XGB binary code0 − CoxPH): +0.0025 (SD 0.0073, 22/36 wins) — a coin flip dressed as a small mean edge.</li>
-<li><strong>Crude survival vs binary</strong> (paired, issue #4): CoxPH-crude − XGB-binary(code0) = +0.0017 (wins 24/36; scenario-cluster CI includes zero); XGB-survival-crude − XGB-binary(code0) = +0.0015 (wins 30/36; cluster CI [+0.0006, +0.0023] excludes zero, Brier −0.0010 [−0.0015, −0.0005] also excludes zero). With the crude estimand, survival framing is tied-to-slightly-ahead of binary — unlike the net-risk framing contrasts above.</li>
+<li><strong>Algorithm within binary framing</strong> (XGB binary − LR, code0): +0.0021 overall, monotone in nonlinearity (−0.0033 / +0.0008 / +0.0088) — boosting’s edge appears only where the DGP is actually non-linear, as designed, and the reordering interaction flag (issue #3) roughly doubles the strong-level effect vs DGP v2.</li>
+<li><strong>Framing within XGBoost</strong> (survival:cox − binary code0): −0.0038 — net-risk survival framing does <em>not</em> improve ranking here.</li>
+<li><strong>Framing for the linear pair</strong> (CoxPH − LR code0): −0.0021.</li>
+<li><strong>Headline contrast</strong> (XGB binary code0 − CoxPH): +0.0042 (SD 0.0078, 24/36 wins) — a coin flip dressed as a small mean edge.</li>
+<li><strong>Crude survival vs binary</strong> (paired, issue #4): CoxPH-crude − XGB-binary(code0) = −0.0004 (wins 19/36; scenario-cluster CI includes zero); XGB-survival-crude − XGB-binary(code0) = +0.0018 (wins 31/36; cluster CI [+0.0010, +0.0025] excludes zero, Brier −0.0023 [−0.0035, −0.0011] also excludes zero). With the crude estimand, survival framing is tied-to-slightly-ahead of binary — unlike the net-risk framing contrasts above.</li>
 </ul>
 </section>
 <section id="paired-confidence-intervals" class="level2">
 <h2 class="anchored" data-anchor-id="paired-confidence-intervals">Paired confidence intervals</h2>
-<p>DeLong intervals for AUC differences and paired SEs for Brier differences were computed per scenario x horizon (<code>intervals_table</code>, 324 rows), then summarised at the scenario level (t intervals over the 9 scenario-mean differences — the scenario is the replication unit for DGP-level claims):</p>
+<p>DeLong intervals for AUC differences and paired SEs for Brier differences were computed per scenario x horizon (<code>intervals_table</code>, 396 rows), then summarised at the scenario level (t intervals over the 9 scenario-mean differences — the scenario is the replication unit for DGP-level claims):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>intervals <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(intervals_table)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>cs <span class="ot">&lt;-</span> <span class="fu">scenario_cluster_summary</span>(intervals)</span>
@@ -1062,128 +1073,128 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">CoxPH - LR (code0)</td>
 <td style="text-align: left;">CoxPH - LR (code0)</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">-0.0026</td>
-<td style="text-align: right;">-0.0036</td>
-<td style="text-align: right;">-0.0015</td>
-<td style="text-align: right;">0.0088</td>
-<td style="text-align: right;">0.0034</td>
-<td style="text-align: right;">0.0143</td>
+<td style="text-align: right;">-0.0021</td>
+<td style="text-align: right;">-0.0031</td>
+<td style="text-align: right;">-0.0012</td>
+<td style="text-align: right;">-0.0001</td>
+<td style="text-align: right;">-0.0034</td>
+<td style="text-align: right;">0.0032</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">CoxPH crude - CoxPH net</td>
 <td style="text-align: left;">CoxPH crude - CoxPH net</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0043</td>
-<td style="text-align: right;">0.0026</td>
-<td style="text-align: right;">0.0059</td>
-<td style="text-align: right;">-0.0099</td>
-<td style="text-align: right;">-0.0149</td>
-<td style="text-align: right;">-0.0049</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">CoxPH crude - XGB binary (code0)</td>
-<td style="text-align: left;">CoxPH crude - XGB binary (code0)</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0017</td>
-<td style="text-align: right;">-0.0014</td>
-<td style="text-align: right;">0.0049</td>
-<td style="text-align: right;">0.0008</td>
-<td style="text-align: right;">-0.0014</td>
-<td style="text-align: right;">0.0029</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">LR code0 - LR exclude</td>
-<td style="text-align: left;">LR code0 - LR exclude</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0041</td>
-<td style="text-align: right;">0.0011</td>
-<td style="text-align: right;">0.0071</td>
-<td style="text-align: right;">-0.0340</td>
-<td style="text-align: right;">-0.0560</td>
-<td style="text-align: right;">-0.0120</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">XGB binary (code0) - CoxPH</td>
-<td style="text-align: left;">XGB binary (code0) - CoxPH</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0025</td>
-<td style="text-align: right;">-0.0008</td>
-<td style="text-align: right;">0.0059</td>
-<td style="text-align: right;">-0.0107</td>
-<td style="text-align: right;">-0.0163</td>
-<td style="text-align: right;">-0.0050</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">XGB binary (code0) - LR (code0)</td>
-<td style="text-align: left;">XGB binary (code0) - LR (code0)</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0000</td>
-<td style="text-align: right;">-0.0029</td>
-<td style="text-align: right;">0.0029</td>
-<td style="text-align: right;">-0.0018</td>
-<td style="text-align: right;">-0.0038</td>
-<td style="text-align: right;">0.0002</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">XGB binary code0 - XGB binary exclude</td>
-<td style="text-align: left;">XGB binary code0 - XGB binary exclude</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0026</td>
-<td style="text-align: right;">0.0005</td>
-<td style="text-align: right;">0.0046</td>
-<td style="text-align: right;">-0.0323</td>
-<td style="text-align: right;">-0.0538</td>
-<td style="text-align: right;">-0.0108</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">XGB survival - CoxPH</td>
-<td style="text-align: left;">XGB survival - CoxPH</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">-0.0019</td>
-<td style="text-align: right;">-0.0049</td>
-<td style="text-align: right;">0.0010</td>
-<td style="text-align: right;">-0.0008</td>
-<td style="text-align: right;">-0.0033</td>
-<td style="text-align: right;">0.0018</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">XGB survival - XGB binary (code0)</td>
-<td style="text-align: left;">XGB survival - XGB binary (code0)</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">-0.0045</td>
-<td style="text-align: right;">-0.0060</td>
-<td style="text-align: right;">-0.0030</td>
-<td style="text-align: right;">0.0099</td>
-<td style="text-align: right;">0.0046</td>
-<td style="text-align: right;">0.0152</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">XGB survival crude - XGB binary (code0)</td>
-<td style="text-align: left;">XGB survival crude - XGB binary (code0)</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0015</td>
-<td style="text-align: right;">0.0006</td>
+<td style="text-align: right;">0.0039</td>
 <td style="text-align: right;">0.0023</td>
-<td style="text-align: right;">-0.0010</td>
-<td style="text-align: right;">-0.0015</td>
-<td style="text-align: right;">-0.0005</td>
+<td style="text-align: right;">0.0054</td>
+<td style="text-align: right;">-0.0020</td>
+<td style="text-align: right;">-0.0044</td>
+<td style="text-align: right;">0.0005</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CoxPH crude - XGB binary (code0)</td>
+<td style="text-align: left;">CoxPH crude - XGB binary (code0)</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">-0.0004</td>
+<td style="text-align: right;">-0.0052</td>
+<td style="text-align: right;">0.0044</td>
+<td style="text-align: right;">0.0002</td>
+<td style="text-align: right;">-0.0031</td>
+<td style="text-align: right;">0.0035</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">LR code0 - LR exclude</td>
+<td style="text-align: left;">LR code0 - LR exclude</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">0.0050</td>
+<td style="text-align: right;">0.0013</td>
+<td style="text-align: right;">0.0086</td>
+<td style="text-align: right;">-0.0175</td>
+<td style="text-align: right;">-0.0358</td>
+<td style="text-align: right;">0.0008</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">XGB binary (code0) - CoxPH</td>
+<td style="text-align: left;">XGB binary (code0) - CoxPH</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">-0.0004</td>
+<td style="text-align: right;">0.0089</td>
+<td style="text-align: right;">-0.0021</td>
+<td style="text-align: right;">-0.0067</td>
+<td style="text-align: right;">0.0024</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">XGB binary (code0) - LR (code0)</td>
+<td style="text-align: left;">XGB binary (code0) - LR (code0)</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">0.0021</td>
+<td style="text-align: right;">-0.0024</td>
+<td style="text-align: right;">0.0067</td>
+<td style="text-align: right;">-0.0022</td>
+<td style="text-align: right;">-0.0050</td>
+<td style="text-align: right;">0.0005</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">XGB binary code0 - XGB binary exclude</td>
+<td style="text-align: left;">XGB binary code0 - XGB binary exclude</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">0.0012</td>
+<td style="text-align: right;">0.0072</td>
+<td style="text-align: right;">-0.0164</td>
+<td style="text-align: right;">-0.0348</td>
+<td style="text-align: right;">0.0021</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">XGB survival - CoxPH</td>
+<td style="text-align: left;">XGB survival - CoxPH</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">0.0004</td>
+<td style="text-align: right;">-0.0048</td>
+<td style="text-align: right;">0.0057</td>
+<td style="text-align: right;">-0.0014</td>
+<td style="text-align: right;">-0.0046</td>
+<td style="text-align: right;">0.0019</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">XGB survival - XGB binary (code0)</td>
+<td style="text-align: left;">XGB survival - XGB binary (code0)</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">-0.0038</td>
+<td style="text-align: right;">-0.0055</td>
+<td style="text-align: right;">-0.0021</td>
+<td style="text-align: right;">0.0008</td>
+<td style="text-align: right;">-0.0032</td>
+<td style="text-align: right;">0.0047</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">XGB survival crude - XGB binary (code0)</td>
+<td style="text-align: left;">XGB survival crude - XGB binary (code0)</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">0.0018</td>
+<td style="text-align: right;">0.0010</td>
+<td style="text-align: right;">0.0025</td>
+<td style="text-align: right;">-0.0023</td>
+<td style="text-align: right;">-0.0035</td>
+<td style="text-align: right;">-0.0011</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival crude - XGB survival net</td>
 <td style="text-align: left;">XGB survival crude - XGB survival net</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0059</td>
-<td style="text-align: right;">0.0038</td>
-<td style="text-align: right;">0.0080</td>
-<td style="text-align: right;">-0.0109</td>
-<td style="text-align: right;">-0.0158</td>
-<td style="text-align: right;">-0.0060</td>
+<td style="text-align: right;">0.0056</td>
+<td style="text-align: right;">0.0037</td>
+<td style="text-align: right;">0.0074</td>
+<td style="text-align: right;">-0.0031</td>
+<td style="text-align: right;">-0.0059</td>
+<td style="text-align: right;">-0.0002</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>At scenario level: crude-minus-net excludes zero for both survival pairs on both metrics (AUC +0.0043 [+0.0026, +0.0059] and +0.0059 [+0.0038, +0.0080]; Brier −0.0099/−0.0109 with intervals excluding zero); net framing contrasts are significantly negative (CoxPH−LR AUC −0.0026 [−0.0036, −0.0015]; XGB-survival−XGB-binary −0.0045 [−0.0060, −0.0030]); the headline XGB-binary−CoxPH contrast is +0.0025 [−0.0008, +0.0059] — its interval <em>includes</em> zero at scenario level, as does the within-binary algorithm contrast (XGB−LR: [−0.0029, +0.0029]). Variant (code0−exclude) raw-Brier effects exclude zero by a wide margin, but see the calibration section: most of that gap is an intercept/base-rate artefact.</p>
+<p>At scenario level: crude-minus-net AUC excludes zero for both survival pairs (+0.0039 [+0.0023, +0.0054] and +0.0056 [+0.0037, +0.0074]); Brier crude-minus-net is −0.0020 [−0.0044, +0.0005] for CoxPH (includes zero) and −0.0031 [−0.0059, −0.0002] for XGBoost (excludes zero) — under covariate-dependent prepayment the Brier gain is small and, for CoxPH, indistinguishable from zero at scenario level. Net framing contrasts are significantly negative (CoxPH−LR AUC −0.0021 [−0.0031, −0.0012]; XGB-survival−XGB-binary −0.0038 [−0.0055, −0.0021]); the headline XGB-binary−CoxPH contrast is +0.0042 [−0.0004, +0.0089] and the within-binary algorithm contrast (XGB−LR) is +0.0021 [−0.0024, +0.0067] — both include zero at scenario level pooled over nonlinearity. Variant (code0−exclude) raw-Brier effects exclude zero by a wide margin, but see the calibration section: most of that gap is an intercept/base-rate artefact.</p>
 </section>
 <section id="calibration-and-the-label-construction-artefact" class="level2">
 <h2 class="anchored" data-anchor-id="calibration-and-the-label-construction-artefact">Calibration and the label-construction artefact</h2>
@@ -1233,215 +1244,216 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">logistic_regression</td>
 <td style="text-align: left;">code0</td>
 <td style="text-align: right;">6</td>
-<td style="text-align: right;">0.088</td>
-<td style="text-align: right;">0.088</td>
-<td style="text-align: right;">0.064</td>
-<td style="text-align: right;">0.064</td>
-<td style="text-align: right;">0.080</td>
-<td style="text-align: right;">0.230</td>
-<td style="text-align: right;">0.035</td>
-<td style="text-align: right;">1.017</td>
+<td style="text-align: right;">0.091</td>
+<td style="text-align: right;">0.114</td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">0.078</td>
+<td style="text-align: right;">0.100</td>
+<td style="text-align: right;">0.274</td>
+<td style="text-align: right;">0.385</td>
+<td style="text-align: right;">1.032</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary</td>
 <td style="text-align: left;">code0</td>
 <td style="text-align: right;">6</td>
-<td style="text-align: right;">0.088</td>
-<td style="text-align: right;">0.088</td>
-<td style="text-align: right;">0.062</td>
-<td style="text-align: right;">0.062</td>
-<td style="text-align: right;">0.080</td>
-<td style="text-align: right;">0.227</td>
-<td style="text-align: right;">0.113</td>
-<td style="text-align: right;">1.061</td>
+<td style="text-align: right;">0.091</td>
+<td style="text-align: right;">0.114</td>
+<td style="text-align: right;">0.078</td>
+<td style="text-align: right;">0.076</td>
+<td style="text-align: right;">0.100</td>
+<td style="text-align: right;">0.271</td>
+<td style="text-align: right;">0.494</td>
+<td style="text-align: right;">1.093</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression</td>
 <td style="text-align: left;">exclude</td>
 <td style="text-align: right;">6</td>
+<td style="text-align: right;">0.102</td>
+<td style="text-align: right;">0.114</td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">0.078</td>
 <td style="text-align: right;">0.100</td>
-<td style="text-align: right;">0.088</td>
-<td style="text-align: right;">0.064</td>
-<td style="text-align: right;">0.064</td>
-<td style="text-align: right;">0.080</td>
-<td style="text-align: right;">0.232</td>
-<td style="text-align: right;">-0.164</td>
-<td style="text-align: right;">1.004</td>
+<td style="text-align: right;">0.272</td>
+<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">1.032</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary</td>
 <td style="text-align: left;">exclude</td>
 <td style="text-align: right;">6</td>
+<td style="text-align: right;">0.102</td>
+<td style="text-align: right;">0.114</td>
+<td style="text-align: right;">0.077</td>
+<td style="text-align: right;">0.076</td>
 <td style="text-align: right;">0.100</td>
-<td style="text-align: right;">0.088</td>
-<td style="text-align: right;">0.063</td>
-<td style="text-align: right;">0.062</td>
-<td style="text-align: right;">0.080</td>
-<td style="text-align: right;">0.228</td>
-<td style="text-align: right;">-0.139</td>
-<td style="text-align: right;">1.023</td>
+<td style="text-align: right;">0.268</td>
+<td style="text-align: right;">0.363</td>
+<td style="text-align: right;">1.110</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression</td>
 <td style="text-align: left;">code0</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.150</td>
-<td style="text-align: right;">0.151</td>
-<td style="text-align: right;">0.098</td>
-<td style="text-align: right;">0.098</td>
-<td style="text-align: right;">0.128</td>
-<td style="text-align: right;">0.327</td>
-<td style="text-align: right;">0.029</td>
+<td style="text-align: right;">0.153</td>
+<td style="text-align: right;">0.189</td>
+<td style="text-align: right;">0.115</td>
+<td style="text-align: right;">0.113</td>
+<td style="text-align: right;">0.152</td>
+<td style="text-align: right;">0.372</td>
+<td style="text-align: right;">0.350</td>
 <td style="text-align: right;">1.013</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary</td>
 <td style="text-align: left;">code0</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.150</td>
-<td style="text-align: right;">0.151</td>
-<td style="text-align: right;">0.095</td>
-<td style="text-align: right;">0.095</td>
-<td style="text-align: right;">0.128</td>
-<td style="text-align: right;">0.322</td>
-<td style="text-align: right;">0.085</td>
-<td style="text-align: right;">1.052</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">logistic_regression</td>
-<td style="text-align: left;">exclude</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">0.197</td>
-<td style="text-align: right;">0.151</td>
-<td style="text-align: right;">0.103</td>
-<td style="text-align: right;">0.098</td>
-<td style="text-align: right;">0.128</td>
-<td style="text-align: right;">0.340</td>
-<td style="text-align: right;">-0.449</td>
-<td style="text-align: right;">0.973</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">xgboost_binary</td>
-<td style="text-align: left;">exclude</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">0.196</td>
-<td style="text-align: right;">0.151</td>
-<td style="text-align: right;">0.099</td>
-<td style="text-align: right;">0.095</td>
-<td style="text-align: right;">0.128</td>
-<td style="text-align: right;">0.334</td>
-<td style="text-align: right;">-0.409</td>
-<td style="text-align: right;">1.010</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">logistic_regression</td>
-<td style="text-align: left;">code0</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">0.203</td>
-<td style="text-align: right;">0.218</td>
-<td style="text-align: right;">0.124</td>
-<td style="text-align: right;">0.124</td>
-<td style="text-align: right;">0.169</td>
-<td style="text-align: right;">0.396</td>
-<td style="text-align: right;">0.167</td>
-<td style="text-align: right;">1.047</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">xgboost_binary</td>
-<td style="text-align: left;">code0</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">0.204</td>
-<td style="text-align: right;">0.218</td>
-<td style="text-align: right;">0.122</td>
-<td style="text-align: right;">0.121</td>
-<td style="text-align: right;">0.169</td>
-<td style="text-align: right;">0.390</td>
-<td style="text-align: right;">0.221</td>
-<td style="text-align: right;">1.092</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">logistic_regression</td>
-<td style="text-align: left;">exclude</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">0.361</td>
-<td style="text-align: right;">0.218</td>
-<td style="text-align: right;">0.163</td>
-<td style="text-align: right;">0.126</td>
-<td style="text-align: right;">0.169</td>
-<td style="text-align: right;">0.492</td>
-<td style="text-align: right;">-1.028</td>
-<td style="text-align: right;">0.847</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">xgboost_binary</td>
-<td style="text-align: left;">exclude</td>
-<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.153</td>
+<td style="text-align: right;">0.189</td>
+<td style="text-align: right;">0.112</td>
+<td style="text-align: right;">0.109</td>
+<td style="text-align: right;">0.152</td>
 <td style="text-align: right;">0.365</td>
-<td style="text-align: right;">0.218</td>
-<td style="text-align: right;">0.160</td>
-<td style="text-align: right;">0.122</td>
-<td style="text-align: right;">0.169</td>
-<td style="text-align: right;">0.487</td>
-<td style="text-align: right;">-1.044</td>
-<td style="text-align: right;">0.892</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">logistic_regression</td>
-<td style="text-align: left;">code0</td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">0.216</td>
-<td style="text-align: right;">0.245</td>
-<td style="text-align: right;">0.131</td>
-<td style="text-align: right;">0.130</td>
-<td style="text-align: right;">0.183</td>
-<td style="text-align: right;">0.414</td>
-<td style="text-align: right;">0.301</td>
-<td style="text-align: right;">1.076</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">xgboost_binary</td>
-<td style="text-align: left;">code0</td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">0.216</td>
-<td style="text-align: right;">0.245</td>
-<td style="text-align: right;">0.130</td>
-<td style="text-align: right;">0.128</td>
-<td style="text-align: right;">0.183</td>
-<td style="text-align: right;">0.410</td>
-<td style="text-align: right;">0.358</td>
-<td style="text-align: right;">1.123</td>
+<td style="text-align: right;">0.455</td>
+<td style="text-align: right;">1.080</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression</td>
 <td style="text-align: left;">exclude</td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">0.468</td>
-<td style="text-align: right;">0.245</td>
-<td style="text-align: right;">0.223</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.198</td>
+<td style="text-align: right;">0.189</td>
+<td style="text-align: right;">0.114</td>
+<td style="text-align: right;">0.113</td>
+<td style="text-align: right;">0.152</td>
+<td style="text-align: right;">0.371</td>
+<td style="text-align: right;">-0.075</td>
+<td style="text-align: right;">0.997</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.198</td>
+<td style="text-align: right;">0.189</td>
+<td style="text-align: right;">0.111</td>
+<td style="text-align: right;">0.110</td>
+<td style="text-align: right;">0.152</td>
+<td style="text-align: right;">0.366</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: right;">1.071</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.206</td>
+<td style="text-align: right;">0.266</td>
 <td style="text-align: right;">0.141</td>
-<td style="text-align: right;">0.183</td>
-<td style="text-align: right;">0.698</td>
-<td style="text-align: right;">-1.404</td>
-<td style="text-align: right;">0.630</td>
+<td style="text-align: right;">0.136</td>
+<td style="text-align: right;">0.193</td>
+<td style="text-align: right;">0.441</td>
+<td style="text-align: right;">0.503</td>
+<td style="text-align: right;">1.032</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.206</td>
+<td style="text-align: right;">0.266</td>
+<td style="text-align: right;">0.138</td>
+<td style="text-align: right;">0.133</td>
+<td style="text-align: right;">0.193</td>
+<td style="text-align: right;">0.432</td>
+<td style="text-align: right;">0.600</td>
+<td style="text-align: right;">1.103</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.353</td>
+<td style="text-align: right;">0.266</td>
+<td style="text-align: right;">0.157</td>
+<td style="text-align: right;">0.138</td>
+<td style="text-align: right;">0.193</td>
+<td style="text-align: right;">0.480</td>
+<td style="text-align: right;">-0.617</td>
+<td style="text-align: right;">0.880</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.358</td>
+<td style="text-align: right;">0.266</td>
+<td style="text-align: right;">0.154</td>
+<td style="text-align: right;">0.133</td>
+<td style="text-align: right;">0.193</td>
+<td style="text-align: right;">0.471</td>
+<td style="text-align: right;">-0.632</td>
+<td style="text-align: right;">0.938</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">0.295</td>
+<td style="text-align: right;">0.148</td>
+<td style="text-align: right;">0.139</td>
+<td style="text-align: right;">0.205</td>
+<td style="text-align: right;">0.458</td>
+<td style="text-align: right;">0.653</td>
+<td style="text-align: right;">1.068</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.217</td>
+<td style="text-align: right;">0.295</td>
+<td style="text-align: right;">0.146</td>
+<td style="text-align: right;">0.137</td>
+<td style="text-align: right;">0.205</td>
+<td style="text-align: right;">0.452</td>
+<td style="text-align: right;">0.758</td>
+<td style="text-align: right;">1.147</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.457</td>
+<td style="text-align: right;">0.295</td>
+<td style="text-align: right;">0.202</td>
+<td style="text-align: right;">0.151</td>
+<td style="text-align: right;">0.205</td>
+<td style="text-align: right;">0.627</td>
+<td style="text-align: right;">-1.010</td>
+<td style="text-align: right;">0.672</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary</td>
 <td style="text-align: left;">exclude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.468</td>
-<td style="text-align: right;">0.245</td>
-<td style="text-align: right;">0.217</td>
-<td style="text-align: right;">0.134</td>
-<td style="text-align: right;">0.183</td>
-<td style="text-align: right;">0.658</td>
-<td style="text-align: right;">-1.430</td>
-<td style="text-align: right;">0.715</td>
+<td style="text-align: right;">0.458</td>
+<td style="text-align: right;">0.295</td>
+<td style="text-align: right;">0.197</td>
+<td style="text-align: right;">0.144</td>
+<td style="text-align: right;">0.205</td>
+<td style="text-align: right;">0.593</td>
+<td style="text-align: right;">-1.029</td>
+<td style="text-align: right;">0.770</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>The raw Brier gap between variants is overwhelmingly an intercept (base-rate) artefact, not covariate selection: prepayment is covariate-independent in this DGP, so dropping ambiguous rows shifts the training prior (exclude h=36 mean prediction 0.468 vs prevalence 0.245; calibration intercept ≈ −1.4). Intercept recalibration collapses the pooled Brier gap from ~0.030–0.034 to ~0.002–0.003 (see variant table above), and raw exclude Brier at h=36 (0.217–0.223) is worse than the intercept-only null (0.183) — a scoring-convention failure, not a discrimination failure (the AUC variant gap is only ~0.003–0.004 pooled). <code>code0</code> is also not calibrated in the large at h=36 (mean prediction 0.216 vs prevalence 0.245): matching the ground-truth <em>coding rule</em> does not match the <em>rate</em>, because training-view prevalence differs from test prevalence under censoring. Brier rankings in this report should therefore be read from <code>brier_recal</code> (report both), and the earlier “selection bias is the big lever” framing is withdrawn in favour of this base-rate explanation.</p>
+<p>The raw Brier gap between variants is overwhelmingly an intercept (base-rate) artefact: dropping ambiguous non-defaults mechanically shifts the training prior (exclude h=36 mean prediction 0.457–0.458 vs prevalence 0.295; calibration intercept ≈ −1.0). Intercept recalibration collapses the pooled Brier gap from ~0.016–0.018 to ~0.002–0.004 (see variant table above) — a scoring-convention failure, not a discrimination failure (the AUC variant gap is only ~0.003–0.004 pooled). That the residual gap is this small is empirical, not logical: DGP v3 prepayment is covariate-dependent, so <code>exclude</code> also selects on covariates predictive of default, and any resulting conditional-risk distortion happens to be second-order here.</p>
+<p><code>code0</code> is also not calibrated in the large at h=36 (mean prediction 0.216–0.218 vs prevalence 0.295), and this is <strong>not fixable by any model</strong> in this DGP. Two design features drive it: (i) in the training view, h=36 labels are observable only for loans originated in months 1–12 (true default-by-36 prevalence 0.225); and (ii) the exogenous vintage-drift term (0.3·((month−24.5)/24)) puts train months 1–36 at mean −0.075 log-hazard but test months 37–48 at +0.225, with test prevalence 0.295. No origination-time feature carries the drift, so every fitted model’s calibration intercept at h=36 necessarily absorbs this shift (code0: +0.65 to +0.76; crude-CIF variants: +0.41 to +0.46). Absolute out-of-time calibration is unattainable by construction here; Brier rankings should therefore be read from <code>brier_recal</code> (report both), and the earlier “selection bias is the big lever” framing is withdrawn in favour of the base-rate explanation.</p>
 </section>
 <section id="unseasoned-vintage-slice" class="level2">
 <h2 class="anchored" data-anchor-id="unseasoned-vintage-slice">Unseasoned-vintage slice</h2>
@@ -1488,141 +1500,141 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.097</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.109</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.812</td>
-<td style="text-align: right;">0.099</td>
+<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.118</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.096</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.110</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.812</td>
-<td style="text-align: right;">0.099</td>
+<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.120</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.096</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.110</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.812</td>
-<td style="text-align: right;">0.099</td>
+<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.119</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.102</td>
+<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.111</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.118</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">early test (37-42)</td>
+<td style="text-align: left;">oracle</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.826</td>
+<td style="text-align: right;">0.105</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">late/unseasoned test (43-48)</td>
+<td style="text-align: left;">oracle</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.824</td>
+<td style="text-align: right;">0.112</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">early test (37-42)</td>
+<td style="text-align: left;">oracle_crude</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.826</td>
 <td style="text-align: right;">0.104</td>
 </tr>
-<tr class="odd">
-<td style="text-align: left;">early test (37-42)</td>
-<td style="text-align: left;">oracle</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">0.818</td>
-<td style="text-align: right;">0.094</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">late/unseasoned test (43-48)</td>
-<td style="text-align: left;">oracle</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.096</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">early test (37-42)</td>
-<td style="text-align: left;">oracle_crude</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">0.818</td>
-<td style="text-align: right;">0.093</td>
-</tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.095</td>
+<td style="text-align: right;">0.824</td>
+<td style="text-align: right;">0.111</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.094</td>
+<td style="text-align: right;">0.821</td>
+<td style="text-align: right;">0.107</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.810</td>
-<td style="text-align: right;">0.097</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.116</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.098</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.108</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.810</td>
-<td style="text-align: right;">0.100</td>
+<td style="text-align: right;">0.817</td>
+<td style="text-align: right;">0.115</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.094</td>
+<td style="text-align: right;">0.821</td>
+<td style="text-align: right;">0.106</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.811</td>
-<td style="text-align: right;">0.097</td>
+<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.114</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.094</td>
+<td style="text-align: right;">0.821</td>
+<td style="text-align: right;">0.107</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.810</td>
-<td style="text-align: right;">0.096</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.116</td>
 </tr>
 </tbody>
 </table>
@@ -1656,166 +1668,166 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.818</td>
-<td style="text-align: right;">0.157</td>
+<td style="text-align: right;">0.830</td>
+<td style="text-align: right;">0.150</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">22</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.819</td>
-<td style="text-align: right;">0.157</td>
+<td style="text-align: right;">0.830</td>
+<td style="text-align: right;">0.151</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">23</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.829</td>
-<td style="text-align: right;">0.129</td>
+<td style="text-align: right;">0.840</td>
+<td style="text-align: right;">0.139</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">24</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.830</td>
-<td style="text-align: right;">0.129</td>
+<td style="text-align: right;">0.840</td>
+<td style="text-align: right;">0.145</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">25</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.826</td>
-<td style="text-align: right;">0.131</td>
+<td style="text-align: right;">0.837</td>
+<td style="text-align: right;">0.144</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">26</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.827</td>
-<td style="text-align: right;">0.132</td>
+<td style="text-align: right;">0.836</td>
+<td style="text-align: right;">0.152</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">27</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.223</td>
+<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.203</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">28</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.223</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.201</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">29</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.823</td>
-<td style="text-align: right;">0.156</td>
+<td style="text-align: right;">0.836</td>
+<td style="text-align: right;">0.166</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">30</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.824</td>
-<td style="text-align: right;">0.156</td>
+<td style="text-align: right;">0.836</td>
+<td style="text-align: right;">0.170</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">31</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.833</td>
-<td style="text-align: right;">0.126</td>
+<td style="text-align: right;">0.846</td>
+<td style="text-align: right;">0.132</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">32</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.834</td>
-<td style="text-align: right;">0.126</td>
+<td style="text-align: right;">0.846</td>
+<td style="text-align: right;">0.135</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">33</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.829</td>
-<td style="text-align: right;">0.129</td>
+<td style="text-align: right;">0.841</td>
+<td style="text-align: right;">0.142</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">34</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.828</td>
-<td style="text-align: right;">0.131</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: right;">0.150</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">35</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.217</td>
+<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.198</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">36</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.217</td>
+<td style="text-align: right;">0.826</td>
+<td style="text-align: right;">0.196</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">37</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.815</td>
-<td style="text-align: right;">0.159</td>
+<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.152</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">38</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.815</td>
-<td style="text-align: right;">0.160</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.153</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">39</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.831</td>
-<td style="text-align: right;">0.127</td>
+<td style="text-align: right;">0.842</td>
+<td style="text-align: right;">0.137</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">40</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.830</td>
-<td style="text-align: right;">0.128</td>
+<td style="text-align: right;">0.841</td>
+<td style="text-align: right;">0.143</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>Slice AUCs are nearly identical between early and late vintages (within ~0.003), and <strong>no new survival advantage materializes in the unseasoned slice</strong>: the crude survival variants sit at/near the top at h=36 in both slices (~0.830), net survival trails code0 binary just as overall, and the exclude variant’s Brier failure (~0.21–0.22 at h=36 vs ~0.13 for crude/code0) persists in both slices — it is a training-label selection effect, not a vintage effect.</p>
+<p>Slice AUCs are nearly identical between early and late vintages (within ~0.003), and <strong>no new survival advantage materializes in the unseasoned slice</strong>: the crude survival variants sit at/near the top at h=36 in both slices (~0.840–0.846), net survival trails code0 binary just as overall, and the exclude variant’s Brier failure (~0.20 at h=36 vs ~0.13–0.15 for crude/code0) persists in both slices — it is a training-label base-rate effect, not a vintage effect.</p>
 </section>
 <section id="oracle-gap" class="level2">
 <h2 class="anchored" data-anchor-id="oracle-gap">Oracle gap</h2>
@@ -1840,39 +1852,39 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression | code0</td>
-<td style="text-align: right;">0.0013</td>
+<td style="text-align: right;">0.0047</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
-<td style="text-align: right;">0.0053</td>
+<td style="text-align: right;">0.0096</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | code0</td>
-<td style="text-align: right;">0.0013</td>
+<td style="text-align: right;">0.0026</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | exclude</td>
-<td style="text-align: right;">0.0039</td>
+<td style="text-align: right;">0.0068</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
-<td style="text-align: right;">0.0038</td>
+<td style="text-align: right;">0.0068</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
-<td style="text-align: right;">-0.0004</td>
+<td style="text-align: right;">0.0029</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
-<td style="text-align: right;">0.0058</td>
+<td style="text-align: right;">0.0064</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
-<td style="text-align: right;">-0.0002</td>
+<td style="text-align: right;">0.0008</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle_crude</td>
-<td style="text-align: right;">-0.0040</td>
+<td style="text-align: right;">-0.0039</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle</td>

@@ -11,24 +11,26 @@
 #
 # Features (origination-time only, same allowlist for all 4 models;
 # oracle_S_* and all DGP-internal columns are excluded by construction):
-# log amount_limit, utilization, log amount_lend, installments,
-# grace_days. Log transforms match the DGP's log-amount effects.
+# log amount_limit, utilization, installments, grace_days,
+# bureau_score, int_rate, log credit_card_spend. Log transforms match
+# the DGP's log-amount effects.
 
+# log_amount_lend dropped in DGP v3 (issue #3/#7): it is an exact
+# combination of log_amount_limit + log(utilization) and penalised
+# the unpenalized linear arms through collinearity.
 MODEL_FEATURES <- c(
-  "log_amount_limit", "utilization_ratio", "log_amount_lend",
+  "log_amount_limit", "utilization_ratio",
   "installments", "grace_days", "bureau_score", "int_rate",
   "log_credit_card_spend"
 )
 
 make_features <- function(data) {
-  if (any(data$amount_limit <= 0) || any(data$amount_lend <= 0) ||
-      any(data$credit_card_spend <= 0)) {
+  if (any(data$amount_limit <= 0) || any(data$credit_card_spend <= 0)) {
     stop("amounts must be positive for log transforms", call. = FALSE)
   }
   data.frame(
     log_amount_limit = log(data$amount_limit),
     utilization_ratio = data$utilization_ratio,
-    log_amount_lend = log(data$amount_lend),
     installments = data$installments,
     grace_days = data$grace_days,
     bureau_score = data$bureau_score,

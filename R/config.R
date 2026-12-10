@@ -37,8 +37,10 @@ get_plan_params <- function() {
     weibull_shape = 1.15,
     weibull_scale = 84,
     # Log-hazard boost for the interaction flags (utilization > 0.9 &
-    # grace_days >= 45) OR (bureau_score < 620 & utilization > 0.75),
-    # by nonlinearity level (strengthened from 0/0.6/1.2)
+    # grace_days >= 45) OR (bureau_score < 620 & utilization > 0.75) OR
+    # (0.4 <= utilization <= 0.7 & bureau_score < 680 & grace >= 45;
+    # the reordering mid-risk channel, issue #3), by nonlinearity
+    # level (strengthened from 0/0.6/1.2)
     interaction_coefs = c(none = 0, moderate = 0.8, strong = 1.6),
     # Linear-predictor coefficients on observed features (so CoxPH is
     # correctly specified when nonlinearity = "none"). bureau_score is
@@ -63,6 +65,15 @@ get_plan_params <- function() {
     card_spend_log_mean = 6.2,
     card_spend_z_coef = 0.4,
     card_spend_noise_sd = 0.5,
+    # Vintage drift (issue #3): log-hazard term in centred, scaled
+    # origination month -- later vintages are riskier at equal
+    # covariates. Not a model feature (exogenous cohort effect).
+    vintage_drift_coef = 0.3,
+    # Covariate-dependent prepayment (issue #3): per-loan log-hazard
+    # multiplier exp(0.045*(int_rate-12) - 0.6*(utilization-0.5)
+    # + 0.0025*(bureau_score-680)); base rate calibrated per scenario
+    # so the marginal prepaid share still hits the target rate.
+    prepay_coefs = list(int_rate = 0.045, utilization = -0.6, bureau_score = 0.0025),
     amount_limit_log_mean = 9.5,
     amount_limit_log_sd = 0.65,
     amount_limit_noise_sd = 0.55,
@@ -136,6 +147,10 @@ validate_plan_params <- function(params) {
       !isTRUE(params$int_rate_noise_sd > 0) ||
       !isTRUE(params$card_spend_noise_sd > 0)) {
     fail("bureau/int_rate/card_spend noise SDs must be positive")
+  }
+  if (!setequal(names(params$prepay_coefs),
+                c("int_rate", "utilization", "bureau_score"))) {
+    fail("prepay_coefs must name int_rate, utilization, bureau_score")
   }
   if (length(params$installments_weights) != length(params$installments_options) ||
       length(params$installments_z_slopes) != length(params$installments_options) ||

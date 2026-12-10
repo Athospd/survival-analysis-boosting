@@ -41,8 +41,8 @@ sample_by_latent <- function(options, base_weights, slopes, z) {
   options[idx]
 }
 
-calibrate_prepayment_rate <- function(cap_times, target) {
-  f <- function(rate) mean(1 - exp(-rate * cap_times)) - target
+calibrate_prepayment_rate <- function(cap_times, target, mult = rep(1, length(cap_times))) {
+  f <- function(rate) mean(1 - exp(-rate * mult * cap_times)) - target
   if (f(10) < 0) {
     stop(
       "prepayment target ", target, " unreachable: even rate 10/month gives ",
@@ -118,18 +118,37 @@ simulate_loans <- function(scenario, params) {
     coefs$int_rate * (int_rate - 12) +
     coefs$log_card_spend *
       ((log_card_spend - params$card_spend_log_mean) /
-         sqrt(params$card_spend_z_coef^2 + params$card_spend_noise_sd^2))
+         sqrt(params$card_spend_z_coef^2 + params$card_spend_noise_sd^2)) +
+    # Vintage drift (issue #3): exogenous cohort effect, not a feature
+    params$vintage_drift_coef * ((origination_month - 24.5) / 24)
+  # Third flag (issue #3): mid-risk profile (mid utilization, subprime-
+  # adjacent bureau, long grace) that a linear model ranks mid-pack --
+  # the boost reorders risk instead of only amplifying the
+  # already-top-ranked group.
   interaction_flag <- (utilization_ratio > 0.9 & grace_days >= 45) |
-    (bureau_score < 620 & utilization_ratio > 0.75)
+    (bureau_score < 620 & utilization_ratio > 0.75) |
+    (utilization_ratio >= 0.4 & utilization_ratio <= 0.7 &
+       bureau_score < 680 & grace_days >= 45)
   linear_predictor <- lp_linear + gamma * interaction_flag
 
   u <- pmin(pmax(runif(n), 1e-12), 1 - 1e-12)
   event_time_raw_cont <- params$weibull_scale *
     (-log(u) * exp(-linear_predictor))^(1 / params$weibull_shape)
 
-  # --- Prepayment: independent exponential, rate calibrated to target -----
+  # --- Prepayment: covariate-dependent exponential (issue #3) -------------
+  # Per-loan multiplier: higher-rate / low-utilization / high-bureau
+  # borrowers prepay faster (refinance incentive + ability). Base rate
+  # calibrated so the marginal prepaid share still hits the target.
+  prepay_mult <- exp(
+    params$prepay_coefs$int_rate * (int_rate - 12) +
+      params$prepay_coefs$utilization * (utilization_ratio - 0.5) +
+      params$prepay_coefs$bureau_score * (bureau_score - 680)
+  )
   cap_times <- pmin(event_time_raw_cont, installments)
-  prepayment_rate <- calibrate_prepayment_rate(cap_times, scenario$censoring_rate)
+  base_prepay_rate <- calibrate_prepayment_rate(
+    cap_times, scenario$censoring_rate, mult = prepay_mult
+  )
+  prepayment_rate <- base_prepay_rate * prepay_mult
   prepay_time_cont <- rexp(n, rate = prepayment_rate)
 
   # --- Latent outcome (before any calendar censoring) ----------------------

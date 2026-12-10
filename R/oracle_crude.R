@@ -1,7 +1,8 @@
 # Crude-incidence oracle (issue #4): Aalen-Johansen CIF of default
 # under the TRUE cause-specific hazards of the simulation DGP:
 #   default hazard: Weibull(shape, scale) x exp(linear_predictor)
-#   prepay hazard:  exponential(prepayment_rate) per scenario
+#   prepay hazard:  exponential(prepayment_rate) per loan
+#                   (covariate-dependent in DGP v3)
 #   maturity:       contract end at `installments` (no risk after)
 #   CIF_d(h|x) = sum_{t<=min(h, installments)} S_d(t-) S_p(t-)
 #                  * P(default at t | alive at t-, x)
@@ -15,10 +16,9 @@ compute_crude_oracle <- function(simulated, params) {
   max_h <- max(horizons)
   out <- do.call(rbind, lapply(sort(unique(simulated$scenario_id)), function(scen) {
     s <- simulated[simulated$scenario_id == scen, ]
-    if (length(unique(s$prepayment_rate)) != 1L) {
-      stop("scenario ", scen, " has multiple prepayment_rate values", call. = FALSE)
-    }
-    lambda_p <- s$prepayment_rate[1]
+    # Per-loan prepayment rates since DGP v3 (covariate-dependent);
+    # constant within scenario before that.
+    lambda_p <- s$prepayment_rate
     k <- s$weibull_shape[1]; scale <- s$weibull_scale[1]
     risk_d <- exp(s$linear_predictor)
     cif <- numeric(nrow(s))
