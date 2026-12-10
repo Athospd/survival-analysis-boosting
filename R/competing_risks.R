@@ -15,7 +15,8 @@
 # between the default and prepayment processes.
 
 cif_from_causes <- function(inc_default, inc_prepay, eta_d, eta_p,
-                            loan_id, horizons, model_label) {
+                            loan_id, horizons, model_label,
+                            installments = NULL) {
   grid_times <- sort(unique(c(inc_default$time, inc_prepay$time)))
   grid_times <- grid_times[grid_times <= max(horizons)]
   d_at <- inc_default$dH0[match(grid_times, inc_default$time)]
@@ -33,9 +34,11 @@ cif_from_causes <- function(inc_default, inc_prepay, eta_d, eta_p,
     if (d_at[j] > 0 || p_at[j] > 0) {
       # Exact discrete-time increment: total hazard mass at t split by
       # cause share. (The plug-in S * dH0_d * r_d can exceed 1 for
-      # extreme risk scores when dH0_d * r_d > 1.)
-      haz_d <- d_at[j] * r_d
-      haz_total <- haz_d + p_at[j] * r_p
+      # extreme risk scores when dH0_d * r_d > 1.) Loans are only at
+      # risk until their own contract maturity.
+      active <- if (is.null(installments)) TRUE else (t <= installments)
+      haz_d <- d_at[j] * r_d * active
+      haz_total <- haz_d + p_at[j] * r_p * active
       prob_event <- 1 - exp(-haz_total)
       default_share <- ifelse(haz_total > 0, haz_d / haz_total, 0)
       cif <- cif + surv_before * prob_event * default_share
@@ -137,7 +140,8 @@ predict_real_crude <- function(fit_crude, sampled_train, test_data,
     cause_event_indicator(sampled_train, "prepaid"), eta_p_train
   )
   out <- cif_from_causes(inc_d, inc_p, eta_d_test, eta_p_test,
-                         test_data$loan_id, plan_params$horizons, fit_crude$model)
+                         test_data$loan_id, plan_params$horizons, fit_crude$model,
+                         installments = test_data$installments)
   if (any(!is.finite(out$prob)) || any(out$prob < 0 | out$prob > 1)) {
     stop("crude CIF probabilities outside [0, 1] for model ", fit_crude$model,
          call. = FALSE)
