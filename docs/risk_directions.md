@@ -1,7 +1,7 @@
 # Risk directions in the simulation — hand-off note
 
 For: videomaker narration/graphics.
-Context: Phase A simulation study (`Athospd/umibozu` branch), DGP v2.
+Context: Phase A simulation study (`simulated` branch), DGP v2.
 Every borrower has a hidden risk level ("latent risk"). Riskier
 borrowers look different on every observable below, and each variable
 pushes default risk in the direction shown. All arrows were audited
