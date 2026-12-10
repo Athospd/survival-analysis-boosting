@@ -1,25 +1,29 @@
 # Methodological review — Phase A reports (`umibozu`)
 
 **Date:** 2026-12-10
+**Branch names:** the branches were renamed on 2026-12-10 for dataset
+clarity — `Athospd/umibozu` → `simulated` (Phase A simulation) and
+`Athospd/umibozu-phase-b` → `lending-club` (Phase B Lending Club data).
+This document uses the current names throughout.
 **Reviewed:** `report/report_eda.qmd`, `report/report_methodology.qmd`,
 `report/report_training_evaluation.qmd`, `report/report_results.qmd`,
 `report/report_conclusion.qmd` (cross-checked against `R/`, `_targets.R`,
 `PLAN.md`, and the `{targets}` store).
-**Branch state reviewed:** `Athospd/umibozu` Phase A content as checked out on
+**Branch state reviewed:** `simulated` Phase A content as checked out on
 2026-12-10 (working tree that became commit `e8a87ca`, "Simulation v2").
 **Reviewer:** automated review session (read-only: no pipeline code or reports
 were modified).
 
 **Branch note:** while this review was being written the working tree was switched
-to `Athospd/umibozu-phase-b`. That branch contains the same Phase A reports with
+to `lending-club`. That branch contains the same Phase A reports with
 shifted line numbers, and adds `report_real_results.qmd` (so the orphan-HTML item
 in §1 is a **Phase A branch only** problem). The substantive findings below still
-apply to both branches; only line references need re-mapping on `phase-b` — see
+apply to both branches; only line references need re-mapping on `lending-club` — see
 the mapping table below.
 
-**Re-verified on `Athospd/umibozu-phase-b`, 2026-12-10:**
+**Re-verified on `lending-club`, 2026-12-10:**
 
-| finding | status on `phase-b` |
+| finding | status on `lending-club` |
 |---|---|
 | §1 stale store | **worse** — `tar_outdated()` returns 45 targets, i.e. the entire simulation + real-data chain, not 9 |
 | §1 orphan real-data HTML | **fixed** — `report/report_real_results.qmd` now exists |
@@ -30,11 +34,11 @@ the mapping table below.
 | §8.3 "five observed features" | **still present** — `report_conclusion.qmd:101` |
 | §8.4 flag mis-stated | **still present** — `report_eda.qmd:179` |
 | §9 methodology stub | **still present** — `report_methodology.qmd:8-12`, `:36` |
-| §7.5 collinear `log_amount_lend` | re-check `R/models.R` on `phase-b` before relying on it |
+| §7.5 collinear `log_amount_lend` | re-check `R/models.R` on `lending-club` before relying on it |
 
-## Line-number mapping (Phase A citations → `Athospd/umibozu-phase-b`)
+## Line-number mapping (Phase A citations → `lending-club`)
 
-| claim | Phase A ref (below) | `phase-b` ref |
+| claim | Phase A ref (below) | `lending-club` ref |
 |---|---|---|
 | `metrics_table` has 252 rows | `report_results.qmd:11-13` | `report_results.qmd:11` |
 | exclude "selected subsample" | `report_results.qmd:52-55` | `report_results.qmd:53` |
@@ -62,7 +66,7 @@ and several findings below cannot be quantified precisely. Fix §1, then re-chec
 
 `targets::tar_outdated()` flags nine targets on the Phase A state, including the
 entire metric chain (it flags **45** — effectively everything — on
-`Athospd/umibozu-phase-b`):
+`lending-club`):
 
 ```
 fits_logistic, fits_xgboost_binary, survival_predictions_all,
@@ -103,7 +107,7 @@ Related provenance gaps:
   `_targets/objects/real_*` existed, but there was **no `report_real_results.qmd`
   and no real-data pipeline code** in `R/` or `_targets.R`. Orphan artifact;
   contradicted `PLAN.md:54` and the README ("Phase B deferred"). On
-  `Athospd/umibozu-phase-b` the source now exists.
+  `lending-club` the source now exists.
 
 **Fix:** clean `tar_make()` + re-render, then freeze a commit hash and
 `sessionInfo()` into each report.
