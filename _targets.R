@@ -228,6 +228,43 @@ list(
     )
   ),
 
+  # --- Step 8b: competing-risks crude CIF variants -------------------------
+  # Cause-specific (default/prepay) fits combined via Aalen-Johansen.
+  tar_target(
+    fits_coxph_crude,
+    fit_coxph_crude_scenario(training_train, plan_params),
+    pattern = map(training_train),
+    iteration = "list"
+  ),
+  tar_target(
+    fits_xgboost_survival_crude,
+    fit_xgboost_survival_crude_scenario(training_train, plan_params),
+    pattern = map(training_train),
+    iteration = "list"
+  ),
+  tar_target(
+    predictions_coxph_crude,
+    predict_sim_crude(
+      fits_coxph_crude, training_train, training_test, plan_params
+    ),
+    pattern = map(fits_coxph_crude, training_train, training_test),
+    iteration = "list"
+  ),
+  tar_target(
+    predictions_xgboost_survival_crude,
+    predict_sim_crude(
+      fits_xgboost_survival_crude, training_train, training_test, plan_params
+    ),
+    pattern = map(fits_xgboost_survival_crude, training_train, training_test),
+    iteration = "list"
+  ),
+  tar_target(
+    survival_crude_predictions_all,
+    combine_crude_predictions(
+      predictions_coxph_crude, predictions_xgboost_survival_crude, scenario_grid
+    )
+  ),
+
   # --- Step 9: metrics on the shared test population -----------------------
   # All model predictions (binary fits, survival Breslow probabilities,
   # oracle) assembled long; scored by AUC/KS/Brier against Month-84
@@ -236,7 +273,8 @@ list(
     all_predictions,
     assemble_predictions(
       fits_logistic, fits_xgboost_binary, survival_predictions_all,
-      evaluation_test_all, plan_params
+      evaluation_test_all, plan_params,
+      survival_crude_predictions = survival_crude_predictions_all
     )
   ),
   tar_target(

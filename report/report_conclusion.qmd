@@ -77,6 +77,20 @@ sizes this DGP produces** — and to the extent there is a consistent
 sign, it mildly favours the binary framing *as scored here*, for a
 reason that is partly artefactual (next section).
 
+**Competing-risks update.** Adding crude-CIF variants (default and
+prepay as competing causes, Aalen–Johansen combination) changes the
+calibration picture materially: pooled AUC 0.7506 (CoxPH-crude) /
+0.7512 (XGB-survival-crude) vs 0.7457/0.7445 net and 0.7492 for the
+best binary; Brier 0.1081/0.1070 vs 0.1187/0.1185 net — now matching
+the best code0 binary models and beating the (net-risk) oracle.
+The gain concentrates where theory predicts: at h=36 under 60%
+censoring, Brier 0.117 (crude) vs 0.173 (net). With the crude
+estimand, survival framing is no longer behind — it is tied-to-slightly-ahead
+on AUC and equal-best on Brier — but the margins remain small
+(<=0.007 AUC paired), so the "neither dominates" verdict on ranking
+stands; what competing risks fixes is calibration to the scored
+estimand.
+
 ## Why survival framing did not win on these metrics
 
 1. **Estimand/metric mismatch.** Ground truth codes prepaid-before-h
@@ -121,9 +135,10 @@ reason that is partly artefactual (next section).
   effect sizes — not just signs — are DGP artefacts. Real-data
   (Stage 2) reruns may differ, especially where hazards are less
   log-linear in the observed features.
-- Ground truth codes prepaid-before-h as 0 with no IPCW adjustment;
-  a net-risk evaluation (IPCW C-index/Brier) could plausibly favour
-  the survival framing — it was explicitly deferred in `PLAN.md`.
+- Ground truth codes prepaid-before-h as 0 with no IPCW adjustment.
+  The competing-risks crude-CIF variants above remove the resulting
+  net-vs-crude mismatch for survival models; a formal IPCW net-risk
+  evaluation remains deferred in `PLAN.md`.
 - Paired differences are reported descriptively (mean/SD/win rate over
   36 scenario-horizon groups); no formal significance testing.
 - Monthly-discrete times with Breslow tie handling; XGBoost

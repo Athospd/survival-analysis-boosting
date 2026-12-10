@@ -18,8 +18,8 @@
 #   oracle -- 1 - oracle_S_h from the evaluation view (Phase A only)
 
 MODEL_ORDER <- c(
-  "logistic_regression", "xgboost_binary", "coxph",
-  "xgboost_survival", "oracle"
+  "logistic_regression", "xgboost_binary", "coxph", "coxph_crude",
+  "xgboost_survival", "xgboost_survival_crude", "oracle"
 )
 
 # Applicable (model, variant) combos: binary models carry the label-
@@ -29,7 +29,8 @@ model_variant_combos <- function() {
     expand.grid(model = c("logistic_regression", "xgboost_binary"),
                 variant = c("exclude", "code0"), stringsAsFactors = FALSE),
     data.frame(
-      model = c("coxph", "xgboost_survival", "oracle"),
+      model = c("coxph", "coxph_crude", "xgboost_survival",
+                "xgboost_survival_crude", "oracle"),
       variant = "n/a", stringsAsFactors = FALSE
     )
   )
@@ -53,13 +54,19 @@ extract_binary_predictions <- function(fit_branches) {
 
 assemble_predictions <- function(fits_logistic, fits_xgboost_binary,
                                  survival_predictions, evaluation_test,
-                                 params) {
+                                 params, survival_crude_predictions = NULL) {
   binary_lr <- extract_binary_predictions(fits_logistic)
   binary_xb <- extract_binary_predictions(fits_xgboost_binary)
 
   survival <- survival_predictions
   survival$variant <- "n/a"
   survival <- survival[, c("scenario_id", "model", "variant", "horizon", "loan_id", "prob")]
+  if (!is.null(survival_crude_predictions)) {
+    crude <- survival_crude_predictions
+    crude$variant <- "n/a"
+    crude <- crude[, c("scenario_id", "model", "variant", "horizon", "loan_id", "prob")]
+    survival <- rbind(survival, crude)
+  }
 
   oracle <- do.call(rbind, lapply(params$horizons, function(h) {
     data.frame(
@@ -172,7 +179,11 @@ paired_auc_differences <- function(metrics, params) {
     c("xgboost_survival", "n/a", "coxph", "n/a",
       "XGB survival - CoxPH"),
     c("xgboost_binary", "code0", "logistic_regression", "code0",
-      "XGB binary (code0) - LR (code0)")
+      "XGB binary (code0) - LR (code0)"),
+    c("coxph_crude", "n/a", "coxph", "n/a",
+      "CoxPH crude (CIF) - CoxPH net"),
+    c("xgboost_survival_crude", "n/a", "xgboost_survival", "n/a",
+      "XGB survival crude (CIF) - XGB survival net")
   )
   pairs <- expand.grid(
     scenario_id = unique(metrics$scenario_id),

@@ -29,6 +29,21 @@ breslow_cumhaz <- function(times, status, eta, horizons) {
   vapply(horizons, function(h) sum(increments[event_times <= h]), numeric(1))
 }
 
+# Per-event-time Breslow increments dH0(t) (competing-risks CIF).
+breslow_increments <- function(times, status, eta) {
+  if (any(!is.finite(eta))) {
+    stop("non-finite risk scores passed to Breslow estimator", call. = FALSE)
+  }
+  risk <- exp(eta)
+  event_times <- sort(unique(times[status == 1L]))
+  data.frame(
+    time = event_times,
+    dH0 = vapply(event_times, function(t) {
+      sum(status[times == t]) / sum(risk[times >= t])
+    }, numeric(1))
+  )
+}
+
 survival_eta <- function(fit_result, data) {
   features <- make_features(data)[, fit_result$feature_cols, drop = FALSE]
   if (fit_result$model == "coxph") {

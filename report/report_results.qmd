@@ -66,6 +66,33 @@ ggplot(auc_h, aes(horizon, auc, colour = combo)) +
   theme_minimal()
 ```
 
+## Competing risks: crude CIF vs net risk
+
+The `*_crude` variants (cause-specific hazards for default and
+prepayment combined by Aalen–Johansen into the crude cumulative
+incidence) target the same estimand as the binary ground truth,
+removing the net-risk Brier penalty discussed above:
+
+```{r}
+crude_tbl <- aggregate(cbind(auc, brier) ~ combo + censoring_rate,
+                       data = metrics[grepl("crude|coxph|xgboost_survival", metrics$model) &
+                                        metrics$variant == "n/a", ], mean)
+knitr::kable(crude_tbl, digits = 4,
+             caption = "Net vs crude survival variants by censoring rate (all horizons)")
+h36 <- metrics[metrics$horizon == 36 & metrics$variant == "n/a", ]
+knitr::kable(aggregate(cbind(auc, brier) ~ combo + censoring_rate, data = h36, mean),
+             digits = 4, caption = "Net vs crude at h=36 by censoring rate")
+```
+
+Pooled, crude variants lead on both metrics (AUC 0.7506/0.7512 vs net
+0.7457/0.7445; Brier 0.1081/0.1070 vs 0.1187/0.1185 — now at code0
+binary level and ahead of the net-risk oracle). The Brier gain grows
+with censoring rate (at h=36, 60% censoring: 0.117 crude vs 0.173
+net), as theory predicts: the more loans exit by prepayment, the more
+net-risk probabilities overshoot crude incidence. Mean CIFs track
+observed crude default incidence closely at every horizon (within
+~0.01 in smoke checks at both censoring extremes).
+
 ## Summary across horizons and the scenario grid
 
 ```{r}
