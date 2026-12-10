@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Conclusion</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="report_conclusion_files/libs/clipboard/clipboard.min.js"></script>
+<script src="report_conclusion_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="report_conclusion_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="report_conclusion_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="report_conclusion_files/libs/quarto-html/popper.min.js"></script>
+<script src="report_conclusion_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="report_conclusion_files/libs/quarto-html/anchor.min.js"></script>
+<link href="report_conclusion_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="report_conclusion_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="report_conclusion_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="report_conclusion_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="report_conclusion_files/libs/bootstrap/bootstrap-943e08653f4bd8ac7ab9292bfc489267.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Conclusion</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="conclusion" class="level1">
+<h1>Conclusion</h1>
+<section id="the-question" class="level2">
+<h2 class="anchored" data-anchor-id="the-question">The question</h2>
+<p>Hypothesis (from <code>PLAN.md</code>):</p>
+<blockquote class="blockquote">
+<p><code>LR &lt; XGB(binary) ?⋛? CoxPH &lt; XGB(survival:cox)</code></p>
+</blockquote>
+<p>Survival framing uses more information (time-to-event, censoring) than fixed-horizon binary labels; boosting extracts more signal than a linear model. Which effect dominates — does traditional XGBoost beat CoxPH, or does target framing beat algorithm choice?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>params <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(plan_params)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>metrics <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(metrics_table)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>metrics<span class="sc">$</span>combo <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(metrics<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"n/a"</span>, metrics<span class="sc">$</span>model,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>                        <span class="fu">paste</span>(metrics<span class="sc">$</span>model, metrics<span class="sc">$</span>variant, <span class="at">sep =</span> <span class="st">" | "</span>))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>mean_auc <span class="ot">&lt;-</span> <span class="cf">function</span>(model, variant) {</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mean</span>(metrics<span class="sc">$</span>auc[metrics<span class="sc">$</span>model <span class="sc">==</span> model <span class="sc">&amp;</span> metrics<span class="sc">$</span>variant <span class="sc">==</span> variant])</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>pd <span class="ot">&lt;-</span> <span class="fu">paired_auc_differences</span>(metrics, params)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(pd, <span class="at">digits =</span> <span class="dv">4</span>, <span class="at">caption =</span> <span class="st">"Paired AUC contrasts (36 scenario-horizon pairs each)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Paired AUC contrasts (36 scenario-horizon pairs each)</caption>
+<colgroup>
+<col style="width: 39%">
+<col style="width: 9%">
+<col style="width: 7%">
+<col style="width: 4%">
+<col style="width: 7%">
+<col style="width: 9%">
+<col style="width: 12%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">contrast</th>
+<th style="text-align: right;">mean_diff</th>
+<th style="text-align: right;">sd_diff</th>
+<th style="text-align: right;">wins</th>
+<th style="text-align: right;">n_pairs</th>
+<th style="text-align: right;">diff_none</th>
+<th style="text-align: right;">diff_moderate</th>
+<th style="text-align: right;">diff_strong</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">XGB binary (code0) - CoxPH</td>
+<td style="text-align: right;">0.0028</td>
+<td style="text-align: right;">0.0074</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">-0.0002</td>
+<td style="text-align: right;">0.0019</td>
+<td style="text-align: right;">0.0068</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CoxPH - LR (code0)</td>
+<td style="text-align: right;">-0.0026</td>
+<td style="text-align: right;">0.0041</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">-0.0026</td>
+<td style="text-align: right;">-0.0025</td>
+<td style="text-align: right;">-0.0025</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">XGB survival - XGB binary (code0)</td>
+<td style="text-align: right;">-0.0043</td>
+<td style="text-align: right;">0.0075</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">-0.0051</td>
+<td style="text-align: right;">-0.0044</td>
+<td style="text-align: right;">-0.0035</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">XGB survival - CoxPH</td>
+<td style="text-align: right;">-0.0015</td>
+<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">-0.0054</td>
+<td style="text-align: right;">-0.0025</td>
+<td style="text-align: right;">0.0033</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">XGB binary (code0) - LR (code0)</td>
+<td style="text-align: right;">0.0003</td>
+<td style="text-align: right;">0.0045</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">-0.0028</td>
+<td style="text-align: right;">-0.0007</td>
+<td style="text-align: right;">0.0043</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CoxPH crude (CIF) - CoxPH net</td>
+<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">0.0057</td>
+<td style="text-align: right;">31</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.0046</td>
+<td style="text-align: right;">0.0046</td>
+<td style="text-align: right;">0.0035</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">XGB survival crude (CIF) - XGB survival net</td>
+<td style="text-align: right;">0.0058</td>
+<td style="text-align: right;">0.0075</td>
+<td style="text-align: right;">31</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.0064</td>
+<td style="text-align: right;">0.0065</td>
+<td style="text-align: right;">0.0046</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="answer-in-one-paragraph" class="level2">
+<h2 class="anchored" data-anchor-id="answer-in-one-paragraph">Answer in one paragraph</h2>
+<p>On ranking (AUC), <strong>neither effect dominates, and the hypothesized ordering is not recovered</strong>: pooled mean AUCs are XGBoost-binary (code0) 0.819 ≈ LR (code0) 0.8187 &gt; CoxPH 0.8161 &gt; XGBoost-survival 0.8146, all within 0.006 of each other and of the (net-risk) oracle (0.8199); the crude-CIF variants sit at the top (0.8204). Paired contrasts say the same: net framing effects are slightly <em>negative</em> (CoxPH − LR = −0.0026; XGB-survival − XGB-binary = −0.0043), the algorithm effect within binary framing is ≈0 overall (+0.0003) and only emerges at strong nonlinearity (+0.0043, vs −0.0028 at none). The headline cross-comparison (XGB-binary vs CoxPH, +0.0028, SD 0.0074, 22/36 wins) is a coin flip. Where a large, robust effect <em>does</em> appear is the label-construction variant on Brier score: <code>code0</code> beats <code>exclude</code> by ~0.030–0.032 for both binary models — the exclude branch’s selection bias, not framing per se, is the big lever in this study.</p>
+</section>
+<section id="algorithm-choice-vs-target-framing" class="level2">
+<h2 class="anchored" data-anchor-id="algorithm-choice-vs-target-framing">Algorithm choice vs target framing</h2>
+<p>Decomposing the grid (paired AUC differences, code0 binary as the binary representative):</p>
+<ul>
+<li><strong>Boosting within binary framing</strong> (XGB − LR): essentially zero on average, monotone in the DGP’s nonlinearity level (−0.0028 / −0.0007 / +0.0043). This validates the controlled design: boosting’s edge appears only where there is non-linear signal to extract, and here even at <code>strong</code> it is worth only ~0.004 AUC because the interaction flags ~11% of loans.</li>
+<li><strong>Survival framing within XGBoost</strong> (survival:cox − binary): −0.0043 overall, negative at every nonlinearity level. <strong>Survival framing within the linear pair</strong> (CoxPH − LR): −0.0026.</li>
+<li><strong>The cross pair</strong> the hypothesis turns on (XGB-binary − CoxPH): +0.0028 ± 0.0074 (scenario-clustered CI includes zero). Traditional XGBoost does not meaningfully beat CoxPH either; the two middle cells are statistically indistinguishable in this simulation, and both framings’ boosters sit within ~0.005 AUC of the oracle.</li>
+</ul>
+<p>So the answer to “which dominates?” is: <strong>neither, at the effect sizes this DGP produces</strong> — and to the extent there is a consistent sign, it mildly favours the binary framing <em>as scored here</em>, for a reason that is partly artefactual (next section).</p>
+<p><strong>Competing-risks update.</strong> Adding crude-CIF variants (default and prepay as competing causes, Aalen–Johansen combination) changes the calibration picture materially: pooled AUC 0.8204/0.8204 (CoxPH-crude/XGB-survival-crude) vs 0.8161/0.8146 net and 0.8190 for the best binary; Brier 0.1031/0.1014 vs 0.1131/0.1122 net — now matching the best code0 binary models and beating the (net-risk) oracle. The gain concentrates where theory predicts: at h=36 under 60% censoring, Brier 0.113 (crude) vs 0.166–0.168 (net). With the crude estimand, survival framing is no longer behind — it is tied-to-slightly-ahead on AUC and equal-best on Brier — but the margins remain small (&lt;=0.007 AUC paired, crude−net scenario-cluster CIs excluding zero on both metrics), so the “neither dominates” verdict on ranking stands; what competing risks fixes is calibration to the scored estimand.</p>
+</section>
+<section id="why-survival-framing-did-not-win-on-these-metrics" class="level2">
+<h2 class="anchored" data-anchor-id="why-survival-framing-did-not-win-on-these-metrics">Why survival framing did not win on these metrics</h2>
+<ol type="1">
+<li><strong>Estimand/metric mismatch.</strong> Ground truth codes prepaid-before-h loans as 0 (the shared-population coding). Binary <code>code0</code> models are trained on exactly that coding, so they directly fit the scored estimand (crude default incidence). Survival models estimate <em>net</em> risk (competing prepayment/maturity removed) — the right ranking quantity, but probabilities that are structurally too high for crude-incidence Brier, increasingly so at long horizons and high prepayment rates. Even the oracle loses Brier to code0 binary models for this reason. AUC is less affected, yet the coding still defines which loans count as positives, favouring crude-risk rankers.</li>
+<li><strong>Training labels were not that damaged.</strong> Train cohorts (months 1–36) have 12–47 months of follow-up at Month 48, so binary labels are informative at all horizons for most train loans; the unseasoned-vintage trap mainly hits the <em>test</em> cohort, whose Month-84 outcomes grade everyone equally. Consistently, the late-vintage slice (months 43–48) shows no change in the survival gap (crude variants top h=36 in both slices; net survival still trails code0 binary by ~0.01 AUC).</li>
+<li><strong>Little extra signal to extract.</strong> The DGP hazard is log-linear in eight observed features plus the interaction flags; at <code>nonlinearity = none</code> CoxPH is correctly specified and every model is within ~0.004 AUC of the oracle. There is no headroom for either effect to matter much.</li>
+</ol>
+</section>
+<section id="does-the-label-construction-choice-change-the-conclusion" class="level2">
+<h2 class="anchored" data-anchor-id="does-the-label-construction-choice-change-the-conclusion">Does the label-construction choice change the conclusion?</h2>
+<ul>
+<li><strong>On AUC:</strong> No.&nbsp;<code>code0</code> − <code>exclude</code> is +0.003 to +0.004 for both binary models; model ordering is unchanged.</li>
+<li><strong>On Brier:</strong> Yes, decisively. Exclude-trained probabilities are calibrated to the selected training population (loans that survived observation to h) and overpredict badly on the shared population (mean Brier 0.132–0.136 vs 0.102–0.104 for code0; ~0.21–0.22 vs ~0.13 at h=36 in both unseasoned slices). Any Brier-based ranking that includes an exclude-trained binary model is measuring its selection bias, not its discrimination.</li>
+</ul>
+</section>
+<section id="limitations" class="level2">
+<h2 class="anchored" data-anchor-id="limitations">Limitations</h2>
+<ul>
+<li>One DGP family (Weibull baseline, eight features, two interaction flags); effect sizes — not just signs — are DGP artefacts. Real-data (Stage 2) reruns may differ, especially where hazards are less log-linear in the observed features.</li>
+<li>Ground truth codes prepaid-before-h as 0 with no IPCW adjustment. The competing-risks crude-CIF variants above remove the resulting net-vs-crude mismatch for survival models; a formal IPCW net-risk evaluation remains deferred in <code>PLAN.md</code>.</li>
+<li>Paired differences carry DeLong (AUC) and paired-SE (Brier) intervals at loan level, plus scenario-clustered t intervals (9 scenarios) in the Results report: crude-minus-net and variant effects exclude zero at scenario level; the net framing contrasts are significantly negative; XGB-binary−CoxPH (+0.0028 [−0.0005, +0.0062]) and XGB-binary−LR include zero at scenario level. Loan-level intervals ignore any within-scenario clustering beyond the scenario unit itself.</li>
+<li>Monthly-discrete times with Breslow tie handling; XGBoost survival:cox margins are extreme for a few loans (probabilities near 1), which Brier punishes under crude coding.</li>
+</ul>
+</section>
+<section id="bottom-line" class="level2">
+<h2 class="anchored" data-anchor-id="bottom-line">Bottom line</h2>
+<p>The pipeline <strong>does</strong> recover the designed ground-truth contrasts where they are large enough to see: boosting gains only under nonlinearity, exclude-label selection bias is large and harmful, and all models sit near the oracle ranking ceiling. But the headline hypothesis — a clean <code>LR &lt; XGB(binary) ≶ CoxPH &lt; XGB(survival:cox)</code> ordering decided by framing-vs-algorithm dominance — is <strong>not</strong> supported at these effect sizes: the four fitted models are within noise of each other on AUC, survival framing is if anything slightly behind under crude-incidence scoring, and the only first-order effect is the binary label-construction choice on calibration. Stage 2 (real data, Phase B branch) keeps the shared-population grading and adds the same crude-CIF variants; a formal IPCW net-risk metric remains the main missing comparison before drawing strong framing conclusions.</p>
+</section>
+<section id="provenance" class="level2">
+<h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>commit <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">system</span>(<span class="st">"git rev-parse HEAD"</span>, <span class="at">intern =</span> <span class="cn">TRUE</span>, <span class="at">stderr =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">error =</span> <span class="cf">function</span>(e) <span class="st">"unknown (not a git checkout)"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, commit, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Git commit: unknown (not a git checkout) </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>R version 4.5.3 (2026-03-11 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26300)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_United Kingdom.utf8 
+[2] LC_CTYPE=English_United Kingdom.utf8   
+[3] LC_MONETARY=English_United Kingdom.utf8
+[4] LC_NUMERIC=C                           
+[5] LC_TIME=English_United Kingdom.utf8    
+
+time zone: America/Sao_Paulo
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+ [1] vctrs_0.7.3         cli_3.6.6           knitr_1.52         
+ [4] rlang_1.3.0         xfun_0.62           otel_0.3.0         
+ [7] processx_3.10.0     targets_1.12.1      jsonlite_2.0.0     
+[10] data.table_1.18.6.1 glue_1.8.1          prettyunits_1.2.0  
+[13] backports_1.5.1     htmltools_0.5.9     ps_1.9.3           
+[16] rmarkdown_2.32      tibble_3.3.1        evaluate_1.0.5     
+[19] base64url_1.4       fastmap_1.2.0       yaml_2.3.12        
+[22] lifecycle_1.0.5     compiler_4.5.3      codetools_0.2-20   
+[25] igraph_2.3.4        htmlwidgets_1.6.4   pkgconfig_2.0.3    
+[28] digest_0.6.39       R6_2.6.1            tidyselect_1.2.1   
+[31] pillar_1.11.1       callr_3.8.0         magrittr_2.0.5     
+[34] withr_3.0.3         tools_4.5.3         secretbase_1.3.1   </code></pre>
+</div>
+</div>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

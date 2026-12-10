@@ -243,3 +243,14 @@ oracle is *not* the ceiling: it is a net-risk probability scored
 against crude-incidence ground truth, so code0 binary and crude-CIF
 models beat it — see Conclusion.) The eight-feature DGP leaves little
 signal beyond what a linear model already captures.
+
+## Provenance
+
+```{r}
+commit <- tryCatch(
+  system("git rev-parse HEAD", intern = TRUE, stderr = FALSE),
+  error = function(e) "unknown (not a git checkout)"
+)
+cat("Git commit:", commit, "\n")
+print(sessionInfo())
+```

@@ -259,3 +259,14 @@ post-48 leakage into training.
 - Scenario branches differ only in censoring rate, nonlinearity level,
   and seed — business-parameter distributions are identical across
   scenarios by construction, so pooled summaries above are valid.
+
+## Provenance
+
+```{r}
+commit <- tryCatch(
+  system("git rev-parse HEAD", intern = TRUE, stderr = FALSE),
+  error = function(e) "unknown (not a git checkout)"
+)
+cat("Git commit:", commit, "\n")
+print(sessionInfo())
+```

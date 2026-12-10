@@ -35,3 +35,14 @@ targets::tar_read(scenario_grid)
 - **Horizons:** 6, 12, 24, 36 months.
 - **TODO:** expand with the simulation/adapter/label/metric details
   as Steps 2-9 land.
+
+## Provenance
+
+```{r}
+commit <- tryCatch(
+  system("git rev-parse HEAD", intern = TRUE, stderr = FALSE),
+  error = function(e) "unknown (not a git checkout)"
+)
+cat("Git commit:", commit, "\n")
+print(sessionInfo())
+```

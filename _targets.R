@@ -281,6 +281,14 @@ list(
     metrics_table,
     compute_metrics(all_predictions, evaluation_test_all, scenario_grid, plan_params)
   ),
+  # Re-asserts every prediction key is in the evaluation test split
+  # whenever predictions or the test split change (issue #1).
+  tar_target(
+    predictions_check,
+    check_predictions_population(
+      all_predictions, evaluation_test_all, plan_params
+    )
+  ),
   tar_target(
     intervals_table,
     compute_sim_intervals(all_predictions, evaluation_test_all, plan_params)

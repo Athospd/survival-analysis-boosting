@@ -171,3 +171,14 @@ Stage 2 (real data, Phase B branch) keeps the shared-population
 grading and adds the same crude-CIF variants; a formal IPCW
 net-risk metric remains the main missing comparison before drawing
 strong framing conclusions.
+
+## Provenance
+
+```{r}
+commit <- tryCatch(
+  system("git rev-parse HEAD", intern = TRUE, stderr = FALSE),
+  error = function(e) "unknown (not a git checkout)"
+)
+cat("Git commit:", commit, "\n")
+print(sessionInfo())
+```
