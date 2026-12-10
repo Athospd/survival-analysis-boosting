@@ -34,7 +34,8 @@ make_features <- function(data) {
 
 auc_rank <- function(y, score) {
   pos <- y == 1L
-  n_pos <- sum(pos); n_neg <- sum(!pos)
+  # numeric counts: n_pos * n_neg overflows 32-bit integer at real-data scale
+  n_pos <- as.numeric(sum(pos)); n_neg <- as.numeric(sum(!pos))
   if (n_pos == 0L || n_neg == 0L) return(NA_real_)
   (sum(rank(score)[pos]) - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)
 }

@@ -1,0 +1,155 @@
+---
+title: "Real Data Results & Conclusion (Phase B -- Lending Club)"
+format: html
+execute:
+  warning: false
+  message: false
+---
+
+# Real data: results and conclusion
+
+Phase B reruns Steps 5-9 (`PLAN.md` Step 13) on Lending Club accepted
+loans, scored on the shared Month-84-analogue test population: ground
+truth from the April-2019 snapshot evaluation view, test cohorts issued
+Jan-2015–Mar-2016 (36-50 months grading follow-up). Training used a
+deterministic 200,000-loan subsample of the train cohorts (issued
+<=Dec-2014, outcomes censored at Mar-2016); the test split (554,982
+loans) is always scored in full. Source and adapter decisions:
+`docs/phase_b_data_source.md`, `R/adapt_real.R`.
+
+```{r}
+targets::tar_source()
+library(ggplot2)
+
+rp <- targets::tar_read(real_params)
+pp <- targets::tar_read(plan_params)
+metrics <- targets::tar_read(real_metrics_table)
+metrics$combo <- ifelse(metrics$variant == "n/a", metrics$model,
+                        paste(metrics$model, metrics$variant, sep = " | "))
+
+ev_test <- targets::tar_read(real_test_evaluation)
+cat(sprintf("Test loans scored: %d | train cohorts: %d loans (200,000 sampled for fitting)\n",
+            nrow(ev_test), targets::tar_read(real_train_training) |> nrow()))
+knitr::kable(metrics[, c("model", "variant", "horizon", "n", "prevalence", "auc", "ks", "brier")],
+             digits = 3, caption = "Real-data metrics (shared test population, Month-84-analogue truth)")
+```
+
+## Cohort outcome profile (evaluation view)
+
+```{r}
+status_tab <- data.frame(
+  loan_status = c("default", "prepaid", "matured", "censored"),
+  share_test = round(vapply(c("default", "prepaid", "matured", "censored"),
+                            function(s) mean(ev_test$event_status == s), numeric(1)), 3)
+)
+knitr::kable(status_tab, caption = "Evaluation-view outcome shares, real test cohorts")
+```
+
+Defaults are rarer and later than in the simulation (prevalence by
+horizon: 0.8% / 4.2% / 12.0% / 17.1% at 6/12/24/36 months), and most
+loans exit by early payoff (prepaid) — the competing-risks structure
+that makes long-horizon binary labels hard.
+
+## AUC and Brier by horizon
+
+```{r}
+auc_h <- aggregate(auc ~ combo + horizon, data = metrics, mean)
+ggplot(auc_h, aes(horizon, auc, colour = combo)) +
+  geom_line(linewidth = 0.8) + geom_point(size = 1.2) +
+  labs(y = "AUC", colour = NULL, title = "Real-data AUC by horizon") +
+  theme_minimal()
+
+brier_h <- aggregate(brier ~ combo + horizon, data = metrics, mean)
+ggplot(brier_h, aes(horizon, brier, colour = combo)) +
+  geom_line(linewidth = 0.8) + geom_point(size = 1.2) +
+  labs(y = "Brier score (lower is better)", colour = NULL,
+       title = "Real-data Brier by horizon") +
+  theme_minimal()
+```
+
+The pattern flips with horizon. At h=6 the binary models lead
+(AUC 0.735 vs CoxPH 0.723); by h=36 the survival models lead
+(XGB-survival 0.688, CoxPH 0.688 vs LR-code0 0.683, XGB-binary-code0
+0.677). Pooled over horizons the six combos sit within 0.003 AUC of
+each other (0.705-0.708) — the framing effect is a *horizon* effect,
+not a blanket advantage. The exclude variant collapses at long
+horizons on both metrics (h=36 AUC 0.594-0.644, Brier 0.38-0.50):
+with training follow-up censored at Mar-2016, most late train
+cohorts cannot supply clean 36-month labels, and excluding the
+ambiguous remainder selects a badly biased training set.
+
+```{r}
+getm <- function(model, variant, h, col) {
+  metrics[[col]][metrics$model == model & metrics$variant == variant & metrics$horizon == h]
+}
+contrasts <- do.call(rbind, lapply(pp$horizons, function(h) {
+  data.frame(
+    horizon = h,
+    framing_xgb = getm("xgboost_survival", "n/a", h, "auc") - getm("xgboost_binary", "code0", h, "auc"),
+    framing_linear = getm("coxph", "n/a", h, "auc") - getm("logistic_regression", "code0", h, "auc"),
+    algorithm_binary = getm("xgboost_binary", "code0", h, "auc") - getm("logistic_regression", "code0", h, "auc"),
+    algorithm_survival = getm("xgboost_survival", "n/a", h, "auc") - getm("coxph", "n/a", h, "auc"),
+    cross_xgbbin_minus_cox = getm("xgboost_binary", "code0", h, "auc") - getm("coxph", "n/a", h, "auc")
+  )
+}))
+knitr::kable(contrasts, digits = 4, caption = "Paired AUC contrasts by horizon (real data)")
+```
+
+## Unseasoned-vintage slice
+
+Early test vintages (Jan-Jul 2015, 20-26 months training-view
+follow-up) vs late vintages (Aug-2015-Mar-2016, 0-7 months):
+
+```{r}
+lr <- targets::tar_read(real_fits_logistic)
+xb <- targets::tar_read(real_fits_xgboost_binary)
+pc <- targets::tar_read(real_predictions_coxph)
+px <- targets::tar_read(real_predictions_xgboost_survival)
+for (lbl in c("early", "late")) {
+  months <- if (lbl == "early") 97:103 else 104:111
+  sm <- real_slice_metrics(lr, xb, pc, px, ev_test, rp, pp,
+                           months = months, horizons = c(12L, 36L))
+  sm$combo <- ifelse(sm$variant == "n/a", sm$model,
+                     paste(sm$model, sm$variant, sep = " | "))
+  agg <- aggregate(cbind(auc, brier) ~ combo + horizon, data = sm, mean)
+  knitr::kable(agg, digits = 3,
+               caption = paste(lbl, "test slice (scenario = single real dataset)"))
+}
+```
+
+The late slice is not harder (AUCs are slightly *higher* — vintage
+mix dominates), but the ranking pattern is stable across slices:
+survival models lead at h=36 in both, binary models lead at h=12,
+and exclude-trained binary models are disastrous at h=36 in both
+(Brier 0.38-0.49). The long-horizon framing advantage is not a
+vintage artefact.
+
+## Conclusion (real data)
+
+Addressing the hypothesis `LR < XGB(binary) ?⋛? CoxPH < XGB(survival:cox)`:
+
+- **Framing vs algorithm:** at long horizons (24-36m) survival framing
+  *does* beat binary framing on AUC (+0.002 to +0.012), reversing the
+  simulation's null/negative framing effect — plausibly because
+  36-month binary training labels are heavily censored at the
+  Mar-2016 cutoff (train cohorts issued in 2014 have <=15 months of
+  follow-up), while survival likelihood uses every loan's observed
+  months. At short horizons (6m) binary framing leads by a similar
+  margin, where its labels are clean and directly target the scored
+  estimand. Algorithm choice (XGB vs linear) is worth <=0.002 AUC
+  within either framing at every horizon.
+- **The cross pair** (XGB-binary vs CoxPH) therefore *flips by
+  horizon*: binary ahead at 6m (+0.011), CoxPH ahead at 36m (+0.011).
+  There is no horizon-free answer to "which dominates" on real data.
+- **Label construction matters more than either:** exclude-trained
+  binary models are catastrophically miscalibrated at long horizons
+  and lose 0.04-0.08 AUC; code0 is the only defensible binary branch
+  at h>=24 under this censoring design. This reproduces the
+  simulation's one robust finding, amplified.
+- **Caveats:** single real dataset (no scenario replication, no
+  oracle ceiling); training subsampled to 200k loans; default timing
+  approximated as `last_pymnt + 4` months (no charge-off date in
+  source); prepaid-before-h coded 0 in ground truth (favours code0
+  on Brier, as in Phase A); Fully-Paid-vs-matured split is an
+  adapter convention. Net-risk (IPCW) scoring remains the key
+  missing comparison before strong framing claims.

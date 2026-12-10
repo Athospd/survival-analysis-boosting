@@ -51,7 +51,11 @@ get_real_params <- function() {
     test_cohort_min_idx = idx(2015L, 1L),
     test_cohort_max_idx = idx(2016L, 3L),
     grace_days = 15L,
-    max_horizon = 36L
+    max_horizon = 36L,
+    # Step-13 compute budget: deterministic subsample of the training
+    # cohorts for model fitting/tuning (test split always scored in full)
+    train_sample_n = 200000L,
+    sample_seed = 20261210L
   )
 }
 
@@ -68,6 +72,9 @@ validate_real_params <- function(params) {
   if (grading_followup < params$max_horizon) {
     fail("last test vintage has only %d grading months (< max horizon %d)",
          grading_followup, params$max_horizon)
+  }
+  if (!isTRUE(params$train_sample_n > 0)) {
+    fail("train_sample_n must be positive")
   }
   invisible(params)
 }

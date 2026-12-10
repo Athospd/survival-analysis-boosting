@@ -271,9 +271,73 @@ list(
     derive_real_view(real_latent, real_params, view = "evaluation")
   ),
 
+  # --- Phase B Step 13: split -> labels -> models -> Breslow -> metrics ----
+  # Real-data rerun (steps 5-9 analogues) as separate real_* targets.
+  # Training fits use a deterministic 200k subsample of the train
+  # cohorts; the test split is always scored in full.
+  tar_target(
+    real_split,
+    split_real_views(real_training, real_evaluation, real_params)
+  ),
+  tar_target(real_train_training,
+             extract_real_split(real_split, view = "training", part = "train")),
+  tar_target(real_test_training,
+             extract_real_split(real_split, view = "training", part = "test")),
+  tar_target(real_train_evaluation,
+             extract_real_split(real_split, view = "evaluation", part = "train")),
+  tar_target(real_test_evaluation,
+             extract_real_split(real_split, view = "evaluation", part = "test")),
+  tar_target(
+    real_train_sample,
+    sample_real_train(real_train_training, real_params)
+  ),
+  tar_target(
+    real_fits_logistic,
+    fit_real_logistic_all(
+      real_train_sample, real_test_training, real_params, plan_params
+    )
+  ),
+  tar_target(
+    real_fits_xgboost_binary,
+    fit_real_xgboost_binary_all(
+      real_train_sample, real_test_training, real_params, plan_params
+    )
+  ),
+  tar_target(
+    real_fits_coxph,
+    fit_real_coxph(real_train_sample, real_test_training, real_params)
+  ),
+  tar_target(
+    real_fits_xgboost_survival,
+    fit_real_xgboost_survival(real_train_sample, real_test_training, real_params)
+  ),
+  tar_target(
+    real_predictions_coxph,
+    predict_real_survival(
+      real_fits_coxph, real_train_sample, real_test_training,
+      real_params, plan_params
+    )
+  ),
+  tar_target(
+    real_predictions_xgboost_survival,
+    predict_real_survival(
+      real_fits_xgboost_survival, real_train_sample, real_test_training,
+      real_params, plan_params
+    )
+  ),
+  tar_target(
+    real_metrics_table,
+    compute_real_metrics(
+      real_fits_logistic, real_fits_xgboost_binary,
+      real_predictions_coxph, real_predictions_xgboost_survival,
+      real_test_evaluation, real_params, plan_params
+    )
+  ),
+
   # --- Reports (stubs; populated in Steps 4 and 10) ------------------------
   # tar_quarto() auto-detects tar_read()/tar_load() calls inside each .qmd
   # and registers those targets as dependencies.
+  tar_quarto(report_real_results, "report/report_real_results.qmd"),
   tar_quarto(report_training_evaluation, "report/report_training_evaluation.qmd"),
   tar_quarto(report_eda, "report/report_eda.qmd"),
   tar_quarto(report_methodology, "report/report_methodology.qmd"),
