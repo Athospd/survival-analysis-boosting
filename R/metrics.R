@@ -18,12 +18,15 @@
 #   oracle -- 1 - oracle_S_h from the evaluation view (Phase A only)
 
 MODEL_ORDER <- c(
+  "null", "flag_only",
   "logistic_regression", "xgboost_binary", "coxph", "coxph_crude",
   "xgboost_survival", "xgboost_survival_crude", "oracle_crude", "oracle"
 )
 
 # Applicable (model, variant) combos: binary models carry the label-
 # construction variant; survival models and the oracle do not ("n/a").
+# null / flag_only are issue-#7 benchmarks on the code0 labels:
+# training-prevalence-only and training flag-group-rate predictions.
 model_variant_combos <- function() {
   rbind(
     expand.grid(model = c("logistic_regression", "xgboost_binary"),
@@ -32,8 +35,51 @@ model_variant_combos <- function() {
       model = c("coxph", "coxph_crude", "xgboost_survival",
                 "xgboost_survival_crude", "oracle_crude", "oracle"),
       variant = "n/a", stringsAsFactors = FALSE
+    ),
+    data.frame(
+      model = c("null", "flag_only"),
+      variant = "code0", stringsAsFactors = FALSE
     )
   )
+}
+
+# Benchmark predictions (issue #7.2): per scenario x horizon, from
+# the training split's code0 binary labels only -- constant training
+# prevalence ("null"), and the empirical default rate within the
+# planted-flag groups ("flag_only"; the flag is a deterministic
+# function of observed features, computed identically here and in
+# R/recovery.R via dgp_interaction_flag()).
+benchmark_predictions <- function(binary_datasets_all, evaluation_test, params) {
+  code0 <- binary_datasets_all[binary_datasets_all$variant == "code0", ]
+  do.call(rbind, lapply(params$horizons, function(h) {
+    ch <- code0[code0$horizon == h, ]
+    ch_flag <- dgp_interaction_flag(
+      ch$utilization_ratio, ch$bureau_score, ch$grace_days
+    )
+    do.call(rbind, lapply(sort(unique(ch$scenario_id)), function(scen) {
+      tr <- ch$scenario_id == scen
+      prev <- mean(ch$label[tr])
+      rate_flag <- mean(ch$label[tr & ch_flag])
+      rate_no <- mean(ch$label[tr & !ch_flag])
+      te <- evaluation_test[evaluation_test$scenario_id == scen, ]
+      te_flag <- dgp_interaction_flag(
+        te$utilization_ratio, te$bureau_score, te$grace_days
+      )
+      rbind(
+        data.frame(
+          scenario_id = scen, model = "null", variant = "code0",
+          horizon = h, loan_id = te$loan_id, prob = prev,
+          stringsAsFactors = FALSE
+        ),
+        data.frame(
+          scenario_id = scen, model = "flag_only", variant = "code0",
+          horizon = h, loan_id = te$loan_id,
+          prob = ifelse(te_flag, rate_flag, rate_no),
+          stringsAsFactors = FALSE
+        )
+      )
+    }))
+  }))
 }
 
 extract_binary_predictions <- function(fit_branches) {
@@ -55,7 +101,8 @@ extract_binary_predictions <- function(fit_branches) {
 assemble_predictions <- function(fits_logistic, fits_xgboost_binary,
                                  survival_predictions, evaluation_test,
                                  params, survival_crude_predictions = NULL,
-                                 oracle_crude = NULL) {
+                                 oracle_crude = NULL,
+                                 binary_datasets_all = NULL) {
   binary_lr <- extract_binary_predictions(fits_logistic)
   binary_xb <- extract_binary_predictions(fits_xgboost_binary)
 
@@ -97,6 +144,14 @@ assemble_predictions <- function(fits_logistic, fits_xgboost_binary,
       )
     }))
     survival <- rbind(survival, oracle_crude_long)
+  }
+
+  benchmarks <- NULL
+  if (!is.null(binary_datasets_all)) {
+    benchmarks <- benchmark_predictions(
+      binary_datasets_all, evaluation_test, params
+    )
+    survival <- rbind(survival, benchmarks)
   }
 
   assembled <- rbind(binary_lr, binary_xb, survival, oracle)

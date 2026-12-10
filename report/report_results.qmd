@@ -134,7 +134,12 @@ model's advantage grows systematically with censoring rate. `lift10`
 (top-decile lift, a metric sensitive to the top of the risk ranking
 rather than average ranking) is included in the summary table above;
 pooled values are 3.26–3.47 for every model, so it does not
-discriminate between them in this DGP either.
+discriminate between them in this DGP either. Two reference
+benchmarks (issue #7) appear in every table: `null` (training
+prevalence only; AUC 0.500 by construction, Brier = `null_brier`)
+and `flag_only` (training default rate within planted-flag groups;
+pooled AUC 0.686) — they bound what no features and the flag alone
+achieve.
 
 ## Paired contrasts (the hypothesis decomposition)
 
@@ -203,10 +208,10 @@ knitr::kable(cs, digits = 4,
 ```
 
 At scenario level: crude-minus-net AUC excludes zero for both
-survival pairs (+0.0039 [+0.0023, +0.0054] and +0.0056
-[+0.0037, +0.0074]); Brier crude-minus-net is −0.0020
-[−0.0044, +0.0005] for CoxPH (includes zero) and −0.0031
-[−0.0059, −0.0002] for XGBoost (excludes zero) — under
+survival pairs (+0.0039 [+0.0023, +0.0054] and +0.0055
+[+0.0037, +0.0074]); Brier crude-minus-net is −0.0024
+[−0.0050, +0.0003] for CoxPH (includes zero) and −0.0036
+[−0.0066, −0.0005] for XGBoost (excludes zero) — under
 covariate-dependent prepayment the Brier gain is small and, for
 CoxPH, indistinguishable from zero at scenario level. Net framing contrasts are significantly negative
 (CoxPH−LR AUC −0.0021 [−0.0031, −0.0012]; XGB-survival−XGB-binary

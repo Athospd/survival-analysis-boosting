@@ -36,6 +36,105 @@ targets::tar_read(scenario_grid)
 - **TODO:** expand with the simulation/adapter/label/metric details
   as Steps 2-9 land.
 
+## Parameter recovery and sanity checks (issue #7)
+
+The simulation study's credibility rests on the pipeline recovering
+the planted parameters. The targets below are diagnostic refits
+(not models): a CoxPH refit per scenario on the training split with
+covariates on the DGP's own scaled/centred scales — plus the vintage
+drift and interaction-flag terms, which are deliberately not model
+features — and a cause-specific Cox for prepayment. Estimates are
+compared with the true `eta_coefs`, drift coefficient, interaction
+`gamma`s and prepayment coefficients, with 95% CI coverage over the
+9 scenarios.
+
+```{r}
+rec <- targets::tar_read(recovery_table)
+eta_tab <- aggregate(cbind(estimate, se) ~ term, data = rec, mean)
+true_tab <- aggregate(true_value ~ term, data = rec, mean)
+cov_tab <- aggregate(covers ~ term, data = rec, mean)
+eta_tab <- merge(eta_tab, true_tab, by = "term")
+eta_tab <- merge(eta_tab, cov_tab, by = "term")
+eta_tab$bias <- eta_tab$estimate - eta_tab$true_value
+eta_tab <- eta_tab[eta_tab$term != "interaction_flag", ]
+knitr::kable(eta_tab, digits = 4,
+             caption = "Hazard coefficient recovery, mean over 9 scenarios (true values vary by term; interaction flag shown separately)")
+flag_tab <- aggregate(
+  cbind(estimate, se, true_value, covers) ~ nonlinearity_level,
+  data = rec[rec$term == "interaction_flag", ], mean)
+knitr::kable(flag_tab, digits = 3,
+             caption = "Interaction gamma recovery by nonlinearity level (true 0 / 0.8 / 1.6)")
+```
+
+All seven `eta_coefs` are recovered with |bias| ≤ 0.028
+(utilization: +0.028 on a true 1.4) and the drift coefficient
+averages `r round(mean(rec$estimate[rec$term == "drift_s"]), 3)` vs
+true `r params$vintage_drift_coef`. Overall CI coverage is
+`r sum(rec$covers)`/`r nrow(rec)` =
+`r round(mean(rec$covers), 3)` (nominal 0.95; the drift term has the
+lowest coverage at 7/9, with per-scenario estimates 0.18–0.38). The
+interaction `gamma` is recovered cleanly: ≈0 at `none`, ≈0.86 at
+`moderate` (true 0.8), ≈1.60 at `strong` (true 1.6) — the planted
+signal is present in the training-view data the models actually fit.
+
+Baseline-hazard recovery compares the pipeline's grouped-data
+(cloglog) baseline estimator (`R/breslow.R`, adopted under #7.3 in
+place of Breslow increments) at the DGP-scaled zero profile against
+the true Weibull cumulative baseline $(h/\text{scale})^{\text{shape}}$:
+
+```{r}
+bl <- targets::tar_read(baseline_recovery_table)
+knitr::kable(aggregate(ratio ~ horizon, data = bl, mean), digits = 3,
+             caption = "Baseline cumulative-hazard recovery ratio (estimated / true Weibull), mean over scenarios")
+```
+
+The ratio is ≈0.89 at every horizon (0.86–0.92 by level × horizon):
+the discrete-time training-view baseline still understates the
+continuous Weibull baseline by ~11% — the residual grouping +
+Month-48 calendar-censoring effect, improved from ≈0.87 under
+Breslow increments. Tie *treatment* for beta is immaterial by
+contrast: at `c30_none`, Efron-vs-Breslow coefficients differ by at
+most 0.011 (utilization, raw scale) and the resulting baselines by
+≤1.1% (`ties_coef_table` / `ties_baseline_table` targets), so the
+pipeline keeps Efron beta estimation; the grouped-data baseline
+estimator is the change that matters, and its effect on headline
+metrics is ≤0.0001 AUC.
+
+Prepayment recovery (cause-specific Cox on the training split,
+covariates on the DGP's raw centred scales):
+
+```{r}
+pp <- targets::tar_read(prepay_recovery_table)
+pp_tab <- aggregate(cbind(estimate, se, true_value, covers) ~ term, data = pp, mean)
+knitr::kable(pp_tab, digits = 4,
+             caption = "Prepayment coefficient recovery, mean over 9 scenarios (true: int_rate 0.045, utilization -0.6, bureau_score 0.0025)")
+```
+
+Biases are −0.005 / −0.009 / −0.0001 with coverage
+`r sum(pp$covers)`/`r nrow(pp)` — the covariate-dependent
+prepayment mechanism is recoverable from the training view.
+
+```{r}
+fm <- targets::tar_read(flag_mechanism_table)
+fm36 <- fm[fm$horizon == 36 & fm$nonlinearity_level %in% c("none", "strong"), ]
+knitr::kable(
+  aggregate(cbind(mean_pred, prevalence) ~ model + nonlinearity_level + flag,
+            data = fm36, mean),
+  digits = 3,
+  caption = "Mechanism check at h=36: mean prediction vs observed prevalence by planted-flag group (mean over scenarios)")
+```
+
+Finally, two mechanism/benchmark checks. `flag_mechanism_table`
+shows test-split mean predictions vs observed prevalence by planted
+flag group at h=36: at `strong`, XGBoost-binary prices the flagged
+group at 0.72 vs LR's 0.61 (observed prevalence 0.85; levels are
+drift-affected, the *contrast* is the check), while at `none` both
+price it at ≈0.41–0.42 — XGBoost reprices the interaction group
+only when the interaction exists. And `metrics_table` now carries
+`null` (AUC 0.500, Brier = null Brier) and `flag_only` (pooled AUC
+0.686, Brier 0.135 vs LR-code0 0.121 / XGB-code0 0.118) benchmark
+rows in every results table.
+
 ## Provenance
 
 ```{r}

@@ -77,6 +77,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="report_methodology_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="report_methodology_files/libs/bootstrap/bootstrap-943e08653f4bd8ac7ab9292bfc489267.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -185,18 +214,330 @@ $log_card_spend
 <li><strong>TODO:</strong> expand with the simulation/adapter/label/metric details as Steps 2-9 land.</li>
 </ul>
 </section>
+<section id="parameter-recovery-and-sanity-checks-issue-7" class="level2">
+<h2 class="anchored" data-anchor-id="parameter-recovery-and-sanity-checks-issue-7">Parameter recovery and sanity checks (issue #7)</h2>
+<p>The simulation study’s credibility rests on the pipeline recovering the planted parameters. The targets below are diagnostic refits (not models): a CoxPH refit per scenario on the training split with covariates on the DGP’s own scaled/centred scales — plus the vintage drift and interaction-flag terms, which are deliberately not model features — and a cause-specific Cox for prepayment. Estimates are compared with the true <code>eta_coefs</code>, drift coefficient, interaction <code>gamma</code>s and prepayment coefficients, with 95% CI coverage over the 9 scenarios.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>rec <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(recovery_table)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>eta_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(estimate, se) <span class="sc">~</span> term, <span class="at">data =</span> rec, mean)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>true_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(true_value <span class="sc">~</span> term, <span class="at">data =</span> rec, mean)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>cov_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(covers <span class="sc">~</span> term, <span class="at">data =</span> rec, mean)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>eta_tab <span class="ot">&lt;-</span> <span class="fu">merge</span>(eta_tab, true_tab, <span class="at">by =</span> <span class="st">"term"</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>eta_tab <span class="ot">&lt;-</span> <span class="fu">merge</span>(eta_tab, cov_tab, <span class="at">by =</span> <span class="st">"term"</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>eta_tab<span class="sc">$</span>bias <span class="ot">&lt;-</span> eta_tab<span class="sc">$</span>estimate <span class="sc">-</span> eta_tab<span class="sc">$</span>true_value</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>eta_tab <span class="ot">&lt;-</span> eta_tab[eta_tab<span class="sc">$</span>term <span class="sc">!=</span> <span class="st">"interaction_flag"</span>, ]</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(eta_tab, <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Hazard coefficient recovery, mean over 9 scenarios (true values vary by term; interaction flag shown separately)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Hazard coefficient recovery, mean over 9 scenarios (true values vary by term; interaction flag shown separately)</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">term</th>
+<th style="text-align: right;">estimate</th>
+<th style="text-align: right;">se</th>
+<th style="text-align: right;">true_value</th>
+<th style="text-align: right;">covers</th>
+<th style="text-align: right;">bias</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">bureau_score_s</td>
+<td style="text-align: right;">-0.2426</td>
+<td style="text-align: right;">0.0497</td>
+<td style="text-align: right;">-0.250</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.0074</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">drift_s</td>
+<td style="text-align: right;">0.2970</td>
+<td style="text-align: right;">0.0443</td>
+<td style="text-align: right;">0.300</td>
+<td style="text-align: right;">0.7778</td>
+<td style="text-align: right;">-0.0030</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">grace_days_c</td>
+<td style="text-align: right;">0.0114</td>
+<td style="text-align: right;">0.0013</td>
+<td style="text-align: right;">0.012</td>
+<td style="text-align: right;">0.8889</td>
+<td style="text-align: right;">-0.0006</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">installments_c</td>
+<td style="text-align: right;">0.0151</td>
+<td style="text-align: right;">0.0016</td>
+<td style="text-align: right;">0.015</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.0001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">5</td>
+<td style="text-align: left;">int_rate_c</td>
+<td style="text-align: right;">0.0235</td>
+<td style="text-align: right;">0.0087</td>
+<td style="text-align: right;">0.025</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">-0.0015</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">7</td>
+<td style="text-align: left;">log_amount_limit_s</td>
+<td style="text-align: right;">-0.2985</td>
+<td style="text-align: right;">0.0207</td>
+<td style="text-align: right;">-0.300</td>
+<td style="text-align: right;">0.8889</td>
+<td style="text-align: right;">0.0015</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">8</td>
+<td style="text-align: left;">log_card_spend_s</td>
+<td style="text-align: right;">0.1511</td>
+<td style="text-align: right;">0.0222</td>
+<td style="text-align: right;">0.150</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.0011</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">utilization_c</td>
+<td style="text-align: right;">1.4282</td>
+<td style="text-align: right;">0.0994</td>
+<td style="text-align: right;">1.400</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.0282</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>flag_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cbind</span>(estimate, se, true_value, covers) <span class="sc">~</span> nonlinearity_level,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> rec[rec<span class="sc">$</span>term <span class="sc">==</span> <span class="st">"interaction_flag"</span>, ], mean)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(flag_tab, <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Interaction gamma recovery by nonlinearity level (true 0 / 0.8 / 1.6)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Interaction gamma recovery by nonlinearity level (true 0 / 0.8 / 1.6)</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">nonlinearity_level</th>
+<th style="text-align: right;">estimate</th>
+<th style="text-align: right;">se</th>
+<th style="text-align: right;">true_value</th>
+<th style="text-align: right;">covers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">moderate</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.048</td>
+<td style="text-align: right;">0.8</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">none</td>
+<td style="text-align: right;">0.026</td>
+<td style="text-align: right;">0.053</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">strong</td>
+<td style="text-align: right;">1.597</td>
+<td style="text-align: right;">0.047</td>
+<td style="text-align: right;">1.6</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>All seven <code>eta_coefs</code> are recovered with |bias| ≤ 0.028 (utilization: +0.028 on a true 1.4) and the drift coefficient averages 0.297 vs true 0.3. Overall CI coverage is 77/81 = 0.951 (nominal 0.95; the drift term has the lowest coverage at 7/9, with per-scenario estimates 0.18–0.38). The interaction <code>gamma</code> is recovered cleanly: ≈0 at <code>none</code>, ≈0.86 at <code>moderate</code> (true 0.8), ≈1.60 at <code>strong</code> (true 1.6) — the planted signal is present in the training-view data the models actually fit.</p>
+<p>Baseline-hazard recovery compares the pipeline’s grouped-data (cloglog) baseline estimator (<code>R/breslow.R</code>, adopted under #7.3 in place of Breslow increments) at the DGP-scaled zero profile against the true Weibull cumulative baseline <span class="math inline">\((h/\text{scale})^{\text{shape}}\)</span>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>bl <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(baseline_recovery_table)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">aggregate</span>(ratio <span class="sc">~</span> horizon, <span class="at">data =</span> bl, mean), <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Baseline cumulative-hazard recovery ratio (estimated / true Weibull), mean over scenarios"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Baseline cumulative-hazard recovery ratio (estimated / true Weibull), mean over scenarios</caption>
+<thead>
+<tr class="header">
+<th style="text-align: right;">horizon</th>
+<th style="text-align: right;">ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0.896</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.891</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.892</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.888</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The ratio is ≈0.89 at every horizon (0.86–0.92 by level × horizon): the discrete-time training-view baseline still understates the continuous Weibull baseline by ~11% — the residual grouping + Month-48 calendar-censoring effect, improved from ≈0.87 under Breslow increments. Tie <em>treatment</em> for beta is immaterial by contrast: at <code>c30_none</code>, Efron-vs-Breslow coefficients differ by at most 0.011 (utilization, raw scale) and the resulting baselines by ≤1.1% (<code>ties_coef_table</code> / <code>ties_baseline_table</code> targets), so the pipeline keeps Efron beta estimation; the grouped-data baseline estimator is the change that matters, and its effect on headline metrics is ≤0.0001 AUC.</p>
+<p>Prepayment recovery (cause-specific Cox on the training split, covariates on the DGP’s raw centred scales):</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>pp <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(prepay_recovery_table)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>pp_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(estimate, se, true_value, covers) <span class="sc">~</span> term, <span class="at">data =</span> pp, mean)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(pp_tab, <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Prepayment coefficient recovery, mean over 9 scenarios (true: int_rate 0.045, utilization -0.6, bureau_score 0.0025)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Prepayment coefficient recovery, mean over 9 scenarios (true: int_rate 0.045, utilization -0.6, bureau_score 0.0025)</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">term</th>
+<th style="text-align: right;">estimate</th>
+<th style="text-align: right;">se</th>
+<th style="text-align: right;">true_value</th>
+<th style="text-align: right;">covers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">bureau_score</td>
+<td style="text-align: right;">0.0024</td>
+<td style="text-align: right;">0.0005</td>
+<td style="text-align: right;">0.0025</td>
+<td style="text-align: right;">0.8889</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">int_rate</td>
+<td style="text-align: right;">0.0402</td>
+<td style="text-align: right;">0.0086</td>
+<td style="text-align: right;">0.0450</td>
+<td style="text-align: right;">0.7778</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">utilization</td>
+<td style="text-align: right;">-0.6090</td>
+<td style="text-align: right;">0.0894</td>
+<td style="text-align: right;">-0.6000</td>
+<td style="text-align: right;">1.0000</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Biases are −0.005 / −0.009 / −0.0001 with coverage 24/27 — the covariate-dependent prepayment mechanism is recoverable from the training view.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>fm <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(flag_mechanism_table)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>fm36 <span class="ot">&lt;-</span> fm[fm<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">36</span> <span class="sc">&amp;</span> fm<span class="sc">$</span>nonlinearity_level <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"none"</span>, <span class="st">"strong"</span>), ]</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aggregate</span>(<span class="fu">cbind</span>(mean_pred, prevalence) <span class="sc">~</span> model <span class="sc">+</span> nonlinearity_level <span class="sc">+</span> flag,</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">data =</span> fm36, mean),</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Mechanism check at h=36: mean prediction vs observed prevalence by planted-flag group (mean over scenarios)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Mechanism check at h=36: mean prediction vs observed prevalence by planted-flag group (mean over scenarios)</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">model</th>
+<th style="text-align: left;">nonlinearity_level</th>
+<th style="text-align: left;">flag</th>
+<th style="text-align: right;">mean_pred</th>
+<th style="text-align: right;">prevalence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">0.148</td>
+<td style="text-align: right;">0.216</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">0.149</td>
+<td style="text-align: right;">0.216</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">strong</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">0.172</td>
+<td style="text-align: right;">0.209</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">strong</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">0.150</td>
+<td style="text-align: right;">0.209</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">0.417</td>
+<td style="text-align: right;">0.565</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">0.412</td>
+<td style="text-align: right;">0.565</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">strong</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">0.614</td>
+<td style="text-align: right;">0.853</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">strong</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">0.722</td>
+<td style="text-align: right;">0.853</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Finally, two mechanism/benchmark checks. <code>flag_mechanism_table</code> shows test-split mean predictions vs observed prevalence by planted flag group at h=36: at <code>strong</code>, XGBoost-binary prices the flagged group at 0.72 vs LR’s 0.61 (observed prevalence 0.85; levels are drift-affected, the <em>contrast</em> is the check), while at <code>none</code> both price it at ≈0.41–0.42 — XGBoost reprices the interaction group only when the interaction exists. And <code>metrics_table</code> now carries <code>null</code> (AUC 0.500, Brier = null Brier) and <code>flag_only</code> (pooled AUC 0.686, Brier 0.135 vs LR-code0 0.121 / XGB-code0 0.118) benchmark rows in every results table.</p>
+</section>
 <section id="provenance" class="level2">
 <h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>commit <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">system</span>(<span class="st">"git rev-parse HEAD"</span>, <span class="at">intern =</span> <span class="cn">TRUE</span>, <span class="at">stderr =</span> <span class="cn">FALSE</span>),</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">error =</span> <span class="cf">function</span>(e) <span class="st">"unknown (not a git checkout)"</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, commit, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>commit <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">system</span>(<span class="st">"git rev-parse HEAD"</span>, <span class="at">intern =</span> <span class="cn">TRUE</span>, <span class="at">stderr =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">error =</span> <span class="cf">function</span>(e) <span class="st">"unknown (not a git checkout)"</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, commit, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Git commit: unknown (not a git checkout) </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>R version 4.5.3 (2026-03-11 ucrt)
 Platform: x86_64-w64-mingw32/x64
