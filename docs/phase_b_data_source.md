@@ -2,8 +2,8 @@
 
 Status: dataset located, fields confirmed, and the Hugging Face copy
 **downloaded and verified locally** (2026-12-09, results below). Work
-is on branch `Athospd/umibozu-phase-b`; the simulated pipeline on
-`Athospd/umibozu` is untouched. Raw file lives in `data/` (gitignored),
+is on branch `lending-club`; the simulated pipeline on
+`simulated` is untouched. Raw file lives in `data/` (gitignored),
 never committed.
 
 ## Recommended source
