@@ -5,6 +5,9 @@ _targets/
 report/*.html
 report/*_files/
 
+# Raw data downloads (Phase B Lending Club file ~1.6 GB)
+data/
+
 # R session debris
 .Rhistory
 .RData
