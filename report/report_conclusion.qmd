@@ -139,8 +139,13 @@ estimand.
   The competing-risks crude-CIF variants above remove the resulting
   net-vs-crude mismatch for survival models; a formal IPCW net-risk
   evaluation remains deferred in `PLAN.md`.
-- Paired differences are reported descriptively (mean/SD/win rate over
-  36 scenario-horizon groups); no formal significance testing.
+- Paired differences carry DeLong (AUC) and paired-SE (Brier)
+  intervals at loan level, plus scenario-clustered t intervals
+  (9 scenarios) in the Results report: crude-minus-net and variant
+  effects exclude zero at scenario level; the net framing contrasts
+  are significantly negative; XGB-binary−CoxPH is barely positive;
+  XGB-binary−LR includes zero. Loan-level intervals ignore any
+  within-scenario clustering beyond the scenario unit itself.
 - Monthly-discrete times with Breslow tie handling; XGBoost
   survival:cox margins are extreme for a few loans (probabilities
   near 1), which Brier punishes under crude coding.

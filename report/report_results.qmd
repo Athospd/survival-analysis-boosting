@@ -159,6 +159,30 @@ Key readings:
 - **Headline contrast** (XGB binary code0 − CoxPH): +0.0036
   (SD 0.0082, 19/36 wins) — a coin flip dressed as a small mean edge.
 
+## Paired confidence intervals
+
+DeLong intervals for AUC differences and paired SEs for Brier
+differences were computed per scenario x horizon
+(`intervals_table`, 324 rows), then summarised at the scenario level
+(t intervals over the 9 scenario-mean differences — the scenario is
+the replication unit for DGP-level claims):
+
+```{r}
+intervals <- targets::tar_read(intervals_table)
+cs <- scenario_cluster_summary(intervals)
+knitr::kable(cs, digits = 4,
+             caption = "Scenario-clustered 95% CIs for paired AUC/Brier differences")
+```
+
+At scenario level: crude-minus-net excludes zero for both survival
+pairs on both metrics (AUC +0.005/+0.007, Brier −0.011/−0.011);
+net framing contrasts are significantly negative (CoxPH−LR AUC
+−0.0030 [−0.0048, −0.0012]; XGB-survival−XGB-binary −0.0048
+[−0.0077, −0.0018]); the headline XGB-binary−CoxPH contrast is
++0.0036 [+0.0006, +0.0066]; the within-binary algorithm contrast
+(XGB−LR) is the one that includes zero ([−0.0010, +0.0022]).
+Variant (code0−exclude) Brier effects exclude zero by a wide margin.
+
 ## Unseasoned-vintage slice
 
 Test loans originated in months 37–48 have only 0–11 months of

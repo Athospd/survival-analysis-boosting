@@ -281,6 +281,10 @@ list(
     metrics_table,
     compute_metrics(all_predictions, evaluation_test_all, scenario_grid, plan_params)
   ),
+  tar_target(
+    intervals_table,
+    compute_sim_intervals(all_predictions, evaluation_test_all, plan_params)
+  ),
 
   # --- Reports (stubs; populated in Steps 4 and 10) ------------------------
   # tar_quarto() auto-detects tar_read()/tar_load() calls inside each .qmd

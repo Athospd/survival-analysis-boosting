@@ -280,3 +280,45 @@ compute_metrics <- function(predictions, evaluation_test, scenario_grid, params)
   rownames(out) <- NULL
   out
 }
+
+# Paired DeLong/Brier intervals per scenario x horizon for the
+# prespecified contrasts (R/intervals.R). Loan-level SEs within
+# scenario; scenario_cluster_summary() aggregates across scenarios.
+compute_sim_intervals <- function(predictions, evaluation_test, params) {
+  contrasts <- interval_contrasts()
+  scenarios <- sort(unique(evaluation_test$scenario_id))
+  rows <- list(); k <- 0L
+  for (scen in scenarios) {
+    ev <- evaluation_test[evaluation_test$scenario_id == scen, ]
+    for (h in params$horizons) {
+      y <- as.integer(ev$event_status == "default" & ev$event_time <= h)
+      get_prob <- function(model, variant) {
+        sub <- predictions[
+          predictions$scenario_id == scen & predictions$model == model &
+            predictions$variant == variant & predictions$horizon == h, ]
+        if (nrow(sub) == 0L) {
+          stop("no predictions for ", scen, " ", model, " ", variant,
+               " h=", h, call. = FALSE)
+        }
+        sub$prob[match(ev$loan_id, sub$loan_id)]
+      }
+      for (i in seq_len(nrow(contrasts))) {
+        ct <- contrasts[i, ]
+        iv <- paired_interval_numeric(
+          y,
+          get_prob(ct$model_a, ct$variant_a),
+          get_prob(ct$model_b, ct$variant_b)
+        )
+        k <- k + 1L
+        rows[[k]] <- data.frame(
+          scenario_id = scen, contrast = ct$contrast, horizon = h,
+          n = length(y), prevalence = mean(y), iv,
+          stringsAsFactors = FALSE
+        )
+      }
+    }
+  }
+  out <- do.call(rbind, rows)
+  rownames(out) <- NULL
+  out
+}
