@@ -322,3 +322,11 @@ compute_sim_intervals <- function(predictions, evaluation_test, params) {
   rownames(out) <- NULL
   out
 }
+
+# Standalone population assertion (issue #1): reruns whenever
+# all_predictions or evaluation_test_all changes, so a stale or
+# misaligned prediction store cannot pass silently into metrics.
+check_predictions_population <- function(predictions, evaluation_test, params) {
+  validate_predictions(predictions, evaluation_test, params)
+  TRUE
+}

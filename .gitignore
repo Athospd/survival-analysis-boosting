@@ -1,8 +1,8 @@
 # targets store (regenerable; metadata included for now)
 _targets/
 
-# Rendered report outputs
-report/*.html
+# Rendered report asset directories (HTML reports themselves are
+# committed per issue #1 acceptance criteria)
 report/*_files/
 
 # Raw data downloads (Phase B Lending Club file ~1.6 GB)

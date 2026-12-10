@@ -192,3 +192,14 @@ knitr::kable(oracle_preview, digits = 3,
 - **The split (Step 5)** partitions by `origination_month` and must
   apply identically to both views (same `loan_id`s), so no loan is
   trained on in one view and graded in the other.
+
+## Provenance
+
+```{r}
+commit <- tryCatch(
+  system("git rev-parse HEAD", intern = TRUE, stderr = FALSE),
+  error = function(e) "unknown (not a git checkout)"
+)
+cat("Git commit:", commit, "\n")
+print(sessionInfo())
+```
