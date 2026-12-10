@@ -146,7 +146,9 @@ risks fixes is calibration to the scored estimand.
   log-linear in the observed features.
 - Ground truth codes prepaid-before-h as 0 with no IPCW adjustment.
   The competing-risks crude-CIF variants above remove the resulting
-  net-vs-crude mismatch for survival models; a formal IPCW net-risk
+  net-vs-crude mismatch for survival models (the crude-incidence
+  oracle now provides the matching ceiling: pooled AUC 0.8239,
+  Brier 0.1005, above every fitted model); a formal IPCW net-risk
   evaluation remains deferred in `PLAN.md`.
 - Paired differences carry DeLong (AUC) and paired-SE (Brier)
   intervals at loan level, plus scenario-clustered t intervals
@@ -168,12 +170,15 @@ nonlinearity, exclude-label selection bias is large and harmful, and
 all models sit near the oracle ranking ceiling. But the headline
 hypothesis — a clean `LR < XGB(binary) ≶ CoxPH < XGB(survival:cox)`
 ordering decided by framing-vs-algorithm dominance — is **not**
-supported at these effect sizes: the four fitted models are within
-noise of each other on AUC, net-risk survival framing is if anything
-slightly behind under crude-incidence scoring (crude-CIF variants
-excepted, which tie-to-slightly-lead), and the only first-order raw
-Brier effect — the label-construction variant — is mostly a
-base-rate artefact that recalibration removes.
+supported at these effect sizes: the four core fitted models are
+within noise of each other on AUC; net-risk survival framing is if
+anything slightly behind under crude-incidence scoring, while the
+crude-CIF variants are tied-to-slightly-ahead of binary code0 in
+paired contrasts (XGB-survival-crude significant at scenario level,
+CoxPH-crude indistinguishable) and sit just below the crude-incidence
+oracle ceiling; and the only first-order raw Brier effect — the
+label-construction variant — is mostly a base-rate artefact that
+recalibration removes.
 Stage 2 (real data, Phase B branch) keeps the shared-population
 grading and adds the same crude-CIF variants; a formal IPCW
 net-risk metric remains the main missing comparison before drawing
