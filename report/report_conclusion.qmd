@@ -39,16 +39,17 @@ ordering is not recovered**: pooled mean AUCs are XGBoost-binary
 (code0) `r round(mean_auc("xgboost_binary", "code0"), 4)` ≈ LR (code0)
 `r round(mean_auc("logistic_regression", "code0"), 4)` > CoxPH
 `r round(mean_auc("coxph", "n/a"), 4)` > XGBoost-survival
-`r round(mean_auc("xgboost_survival", "n/a"), 4)`, all within 0.005 of
-each other and of the oracle (0.7487). Paired contrasts say the same:
-framing effects are slightly *negative* (CoxPH − LR = −0.0030;
-XGB-survival − XGB-binary = −0.0048), the algorithm effect within
-binary framing is ≈0 overall (+0.0006) and only emerges at strong
-nonlinearity (+0.0028, vs −0.0012 at none). The headline
-cross-comparison (XGB-binary vs CoxPH, +0.0036, SD 0.0082, 19/36
+`r round(mean_auc("xgboost_survival", "n/a"), 4)`, all within 0.006 of
+each other and of the (net-risk) oracle (0.8199); the crude-CIF
+variants sit at the top (0.8204). Paired contrasts say the same:
+net framing effects are slightly *negative* (CoxPH − LR = −0.0026;
+XGB-survival − XGB-binary = −0.0043), the algorithm effect within
+binary framing is ≈0 overall (+0.0003) and only emerges at strong
+nonlinearity (+0.0043, vs −0.0028 at none). The headline
+cross-comparison (XGB-binary vs CoxPH, +0.0028, SD 0.0074, 22/36
 wins) is a coin flip. Where a large, robust effect *does* appear is
 the label-construction variant on Brier score: `code0` beats
-`exclude` by ~0.033–0.035 for both binary models — the exclude
+`exclude` by ~0.030–0.032 for both binary models — the exclude
 branch's selection bias, not framing per se, is the big lever in this
 study.
 
@@ -59,18 +60,19 @@ binary representative):
 
 - **Boosting within binary framing** (XGB − LR): essentially zero on
   average, monotone in the DGP's nonlinearity level
-  (−0.0012 / +0.0003 / +0.0028). This validates the controlled design:
+  (−0.0028 / −0.0007 / +0.0043). This validates the controlled design:
   boosting's edge appears only where there is non-linear signal to
-  extract, and here even at `strong` it is worth only ~0.003 AUC
-  because the interaction affects ~7% of loans.
+  extract, and here even at `strong` it is worth only ~0.004 AUC
+  because the interaction flags ~11% of loans.
 - **Survival framing within XGBoost** (survival:cox − binary):
-  −0.0048 overall, negative at every nonlinearity level. **Survival
-  framing within the linear pair** (CoxPH − LR): −0.0030.
+  −0.0043 overall, negative at every nonlinearity level. **Survival
+  framing within the linear pair** (CoxPH − LR): −0.0026.
 - **The cross pair** the hypothesis turns on (XGB-binary − CoxPH):
-  +0.0036 ± 0.0082. Traditional XGBoost does not meaningfully beat
-  CoxPH either; the two middle cells are statistically
-  indistinguishable in this simulation, and both framings' boosters
-  sit within ~0.005 AUC of the oracle.
+  +0.0028 ± 0.0074 (scenario-clustered CI includes zero).
+  Traditional XGBoost does not meaningfully beat CoxPH either; the
+  two middle cells are statistically indistinguishable in this
+  simulation, and both framings' boosters sit within ~0.005 AUC of
+  the oracle.
 
 So the answer to "which dominates?" is: **neither, at the effect
 sizes this DGP produces** — and to the extent there is a consistent
@@ -79,17 +81,18 @@ reason that is partly artefactual (next section).
 
 **Competing-risks update.** Adding crude-CIF variants (default and
 prepay as competing causes, Aalen–Johansen combination) changes the
-calibration picture materially: pooled AUC 0.7506 (CoxPH-crude) /
-0.7512 (XGB-survival-crude) vs 0.7457/0.7445 net and 0.7492 for the
-best binary; Brier 0.1081/0.1070 vs 0.1187/0.1185 net — now matching
-the best code0 binary models and beating the (net-risk) oracle.
-The gain concentrates where theory predicts: at h=36 under 60%
-censoring, Brier 0.117 (crude) vs 0.173 (net). With the crude
-estimand, survival framing is no longer behind — it is tied-to-slightly-ahead
-on AUC and equal-best on Brier — but the margins remain small
-(<=0.007 AUC paired), so the "neither dominates" verdict on ranking
-stands; what competing risks fixes is calibration to the scored
-estimand.
+calibration picture materially: pooled AUC 0.8204/0.8204
+(CoxPH-crude/XGB-survival-crude) vs 0.8161/0.8146 net and 0.8190 for
+the best binary; Brier 0.1031/0.1014 vs 0.1131/0.1122 net — now
+matching the best code0 binary models and beating the (net-risk)
+oracle. The gain concentrates where theory predicts: at h=36 under
+60% censoring, Brier 0.113 (crude) vs 0.166–0.168 (net). With the
+crude estimand, survival framing is no longer behind — it is
+tied-to-slightly-ahead on AUC and equal-best on Brier — but the
+margins remain small (<=0.007 AUC paired, crude−net scenario-cluster
+CIs excluding zero on both metrics), so the "neither dominates"
+verdict on ranking stands; what competing risks fixes is calibration
+to the scored estimand.
 
 ## Why survival framing did not win on these metrics
 
@@ -109,10 +112,11 @@ estimand.
    binary labels are informative at all horizons for most train
    loans; the unseasoned-vintage trap mainly hits the *test* cohort,
    whose Month-84 outcomes grade everyone equally. Consistently, the
-   late-vintage slice (months 43–48) shows no survival advantage
-   (h=36 AUC: survival 0.756–0.759 vs code0 binary 0.768–0.771).
+   late-vintage slice (months 43–48) shows no change in the survival
+   gap (crude variants top h=36 in both slices; net survival still
+   trails code0 binary by ~0.01 AUC).
 3. **Little extra signal to extract.** The DGP hazard is log-linear
-   in five observed features plus one rare interaction; at
+   in eight observed features plus the interaction flags; at
    `nonlinearity = none` CoxPH is correctly specified and every model
    is within ~0.004 AUC of the oracle. There is no headroom for
    either effect to matter much.
@@ -124,15 +128,15 @@ estimand.
 - **On Brier:** Yes, decisively. Exclude-trained probabilities are
   calibrated to the selected training population (loans that
   survived observation to h) and overpredict badly on the shared
-  population (mean Brier 0.141–0.144 vs 0.108–0.109 for code0; ~0.24
-  vs ~0.14 at h=36 in both unseasoned slices). Any Brier-based
-  ranking that includes an exclude-trained binary model is measuring
-  its selection bias, not its discrimination.
+  population (mean Brier 0.132–0.136 vs 0.102–0.104 for code0;
+  ~0.21–0.22 vs ~0.13 at h=36 in both unseasoned slices). Any
+  Brier-based ranking that includes an exclude-trained binary model
+  is measuring its selection bias, not its discrimination.
 
 ## Limitations
 
-- One DGP family (Weibull baseline, five features, one interaction);
-  effect sizes — not just signs — are DGP artefacts. Real-data
+- One DGP family (Weibull baseline, eight features, two interaction
+  flags); effect sizes — not just signs — are DGP artefacts. Real-data
   (Stage 2) reruns may differ, especially where hazards are less
   log-linear in the observed features.
 - Ground truth codes prepaid-before-h as 0 with no IPCW adjustment.
@@ -143,9 +147,10 @@ estimand.
   intervals at loan level, plus scenario-clustered t intervals
   (9 scenarios) in the Results report: crude-minus-net and variant
   effects exclude zero at scenario level; the net framing contrasts
-  are significantly negative; XGB-binary−CoxPH is barely positive;
-  XGB-binary−LR includes zero. Loan-level intervals ignore any
-  within-scenario clustering beyond the scenario unit itself.
+  are significantly negative; XGB-binary−CoxPH (+0.0028
+  [−0.0005, +0.0062]) and XGB-binary−LR include zero at scenario
+  level. Loan-level intervals ignore any within-scenario clustering
+  beyond the scenario unit itself.
 - Monthly-discrete times with Breslow tie handling; XGBoost
   survival:cox margins are extreme for a few loans (probabilities
   near 1), which Brier punishes under crude coding.
@@ -162,6 +167,7 @@ supported at these effect sizes: the four fitted models are within
 noise of each other on AUC, survival framing is if anything slightly
 behind under crude-incidence scoring, and the only first-order
 effect is the binary label-construction choice on calibration.
-Stage 2 (real data) should keep the shared-population Month-84
-grading, and should consider an IPCW/net-risk metric alongside
-AUC/KS/Brier before drawing framing conclusions.
+Stage 2 (real data, Phase B branch) keeps the shared-population
+grading and adds the same crude-CIF variants; a formal IPCW
+net-risk metric remains the main missing comparison before drawing
+strong framing conclusions.

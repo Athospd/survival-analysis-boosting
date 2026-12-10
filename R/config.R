@@ -36,16 +36,33 @@ get_plan_params <- function() {
     origination_start = "2020-01-01",
     weibull_shape = 1.15,
     weibull_scale = 84,
-    # Log-hazard boost for utilization > 0.9 & grace_days >= 45, by level
-    interaction_coefs = c(none = 0, moderate = 0.6, strong = 1.2),
+    # Log-hazard boost for the interaction flags (utilization > 0.9 &
+    # grace_days >= 45) OR (bureau_score < 620 & utilization > 0.75),
+    # by nonlinearity level (strengthened from 0/0.6/1.2)
+    interaction_coefs = c(none = 0, moderate = 0.8, strong = 1.6),
     # Linear-predictor coefficients on observed features (so CoxPH is
-    # correctly specified when nonlinearity = "none")
+    # correctly specified when nonlinearity = "none"). bureau_score is
+    # per 100 points centred at 680; log_card_spend per SD unit (see
+    # R/simulate.R for exact scaling).
     eta_coefs = list(
       utilization = 1.4,
       log_amount_limit = -0.30,
       installments = 0.015,
-      grace_days = 0.012
+      grace_days = 0.012,
+      bureau_score = -0.25,
+      int_rate = 0.025,
+      log_card_spend = 0.15
     ),
+    # New-feature DGP constants (all driven by latent risk z + noise)
+    bureau_mean = 700,
+    bureau_z_coef = -45,
+    bureau_noise_sd = 35,
+    int_rate_intercept = 11,
+    int_rate_z_coef = 3.2,
+    int_rate_noise_sd = 1.5,
+    card_spend_log_mean = 6.2,
+    card_spend_z_coef = 0.4,
+    card_spend_noise_sd = 0.5,
     amount_limit_log_mean = 9.5,
     amount_limit_log_sd = 0.65,
     amount_limit_noise_sd = 0.55,
@@ -109,9 +126,16 @@ validate_plan_params <- function(params) {
   }
   if (!setequal(
     names(params$eta_coefs),
-    c("utilization", "log_amount_limit", "installments", "grace_days")
+    c("utilization", "log_amount_limit", "installments", "grace_days",
+      "bureau_score", "int_rate", "log_card_spend")
   )) {
-    fail("eta_coefs must name utilization, log_amount_limit, installments, grace_days")
+    fail("eta_coefs must name utilization, log_amount_limit, installments, ",
+         "grace_days, bureau_score, int_rate, log_card_spend")
+  }
+  if (!isTRUE(params$bureau_noise_sd > 0) ||
+      !isTRUE(params$int_rate_noise_sd > 0) ||
+      !isTRUE(params$card_spend_noise_sd > 0)) {
+    fail("bureau/int_rate/card_spend noise SDs must be positive")
   }
   if (length(params$installments_weights) != length(params$installments_options) ||
       length(params$installments_z_slopes) != length(params$installments_options) ||

@@ -74,6 +74,9 @@ adapt_view <- function(simulated, params, view = c("training", "evaluation")) {
     amount_limit = simulated$amount_limit,
     amount_lend = simulated$amount_lend,
     utilization_ratio = simulated$utilization_ratio,
+    bureau_score = simulated$bureau_score,
+    int_rate = simulated$int_rate,
+    credit_card_spend = simulated$credit_card_spend,
     grace_days = simulated$grace_days,
     observation_end = calendar_end,
     followup_months = followup_months,
@@ -104,7 +107,8 @@ validate_adapted <- function(adapted, params, view = c("training", "evaluation")
     "scenario_id", "censoring_rate", "nonlinearity_level", "loan_id",
     "origination_date", "first_due_date", "origination_month",
     "installments", "event_time", "event_status", "event_indicator",
-    "amount_limit", "amount_lend", "utilization_ratio", "grace_days",
+    "amount_limit", "amount_lend", "utilization_ratio", "bureau_score",
+    "int_rate", "credit_card_spend", "grace_days",
     "observation_end", "followup_months",
     paste0("oracle_S_", params$horizons)
   )

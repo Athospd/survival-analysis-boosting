@@ -42,6 +42,12 @@ riskier), which drives all origination-time business parameters:
   $\mu(z) = \text{plogis}($`r params$utilization_intercept`$+$`r params$utilization_z_slope`$z)$,
   $\kappa =$ `r params$utilization_beta_kappa`.
   `amount_lend = amount_limit × utilization_ratio`.
+- **Bureau score, interest rate, card spending** (all from the same
+  latent z + independent noise): `bureau_score` clipped to [320, 850]
+  with mean decreasing in z; `int_rate` (% p.a.) increasing in z,
+  clipped to [4, 32]; `credit_card_spend` monthly spending,
+  log-normal increasing in z. These mirror the real-data features
+  (FICO band, LC-assigned rate, revolving activity).
 - **Installments** $\in$ {`r paste(params$installments_options, collapse=", ")`} and
   **grace days** $\in$ {`r paste(params$grace_days_options, collapse=", ")`}:
   categorical draws whose probabilities are the base weights
@@ -68,12 +74,17 @@ knitr::kable(
 
 cors <- data.frame(
   pair = c("z vs utilization", "z vs log amount_limit",
-           "z vs installments", "z vs grace_days"),
+           "z vs installments", "z vs grace_days",
+           "z vs bureau_score", "z vs int_rate",
+           "z vs log credit_card_spend"),
   correlation = c(
     cor(sim$latent_risk, sim$utilization_ratio),
     cor(sim$latent_risk, log(sim$amount_limit)),
     cor(sim$latent_risk, sim$installments),
-    cor(sim$latent_risk, sim$grace_days)
+    cor(sim$latent_risk, sim$grace_days),
+    cor(sim$latent_risk, sim$bureau_score),
+    cor(sim$latent_risk, sim$int_rate),
+    cor(sim$latent_risk, log(sim$credit_card_spend))
   )
 )
 knitr::kable(cors, digits = 3, caption = "Latent risk skews (pooled, all scenarios)")
@@ -104,11 +115,23 @@ when nonlinearity = `none`:
 $$\text{lp}_{\text{linear}} = `r params$eta_coefs$utilization`(\text{utilization}-0.5)
  + (`r params$eta_coefs$log_amount_limit`)\cdot z_{\log\text{amount}}
  + `r params$eta_coefs$installments`(\text{installments}-30)
- + `r params$eta_coefs$grace_days`(\text{grace\_days}-30)$$
+ + `r params$eta_coefs$grace_days`(\text{grace\_days}-30)
+ + `r params$eta_coefs$bureau_score`\cdot\frac{\text{bureau\_score}-680}{100}
+ + `r params$eta_coefs$int_rate`(\text{int\_rate}-12)
+ + `r params$eta_coefs$log_card_spend`\cdot z_{\text{log card spend}}$$
 
-Non-linearity enters only through one business-grounded interaction,
-$\mathbb{1}[\text{utilization} > 0.9 \ \text{and}\ \text{grace\_days} \ge 45]$,
-with log-hazard boost by scenario level:
+Three further origination-time features are generated from the same
+latent risk (mirroring the real-data feature set): `bureau_score`
+(FICO-like, [320,850], decreasing in z), `int_rate` (lender pricing
+increases in z), and `credit_card_spend` (monthly card spend,
+log-normal increasing in z). All three enter the linear predictor
+above, preserving correct CoxPH specification at nonlinearity = none.
+
+Non-linearity enters only through business-grounded interaction flags,
+$\mathbb{1}[(\text{utilization} > 0.9 \ \text{and}\ \text{grace\_days} \ge 45)
+\ \text{or}\ (\text{bureau\_score} < 620 \ \text{and}\ \text{utilization} > 0.75)]$
+(~11% prevalence), with log-hazard boost by scenario level
+(strengthened to 0 / 0.8 / 1.6 from the original 0 / 0.6 / 1.2):
 
 ```{r}
 gamma_tbl <- data.frame(

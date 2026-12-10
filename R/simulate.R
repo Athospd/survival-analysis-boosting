@@ -6,8 +6,16 @@
 #   log h(t|x) = log h0(t) + lp_linear(x) + gamma_level * interaction(x)
 # where lp_linear is linear in the OBSERVED features (so CoxPH is
 # correctly specified when nonlinearity = "none") and interaction(x)
-# is the business-grounded flag utilization > 0.9 & grace_days >= 45.
+# is the business-grounded flag (utilization > 0.9 & grace_days >= 45)
+# OR (bureau_score < 620 & utilization > 0.75).
 # gamma_level comes from params$interaction_coefs (none/moderate/strong).
+# Additional origination-time features generated from the same latent
+# risk z (+ independent noise): bureau_score (FICO-like, higher =
+# safer), int_rate (lender pricing, % p.a.), credit_card_spend
+# (monthly card spending, log-normal). All three also enter lp_linear
+# (bureau per 100pts centred 680; int_rate per point centred 12;
+# log card spend per SD), keeping CoxPH correctly specified at
+# nonlinearity = "none".
 #
 # Prepayment time is an independent exponential draw whose rate is
 # calibrated per scenario so P(prepay before default/maturity) hits
@@ -63,6 +71,20 @@ simulate_loans <- function(scenario, params) {
   utilization_ratio <- pmin(pmax(utilization_ratio, 1e-6), 1 - 1e-6)
   amount_lend <- amount_limit * utilization_ratio
 
+  bureau_score <- round(pmin(850, pmax(
+    320,
+    params$bureau_mean + params$bureau_z_coef * z +
+      rnorm(n, sd = params$bureau_noise_sd)
+  )))
+  int_rate <- pmin(32, pmax(
+    4,
+    params$int_rate_intercept + params$int_rate_z_coef * z +
+      rnorm(n, sd = params$int_rate_noise_sd)
+  ))
+  log_card_spend <- params$card_spend_log_mean +
+    params$card_spend_z_coef * z + rnorm(n, sd = params$card_spend_noise_sd)
+  credit_card_spend <- exp(log_card_spend)
+
   installments <- sample_by_latent(
     params$installments_options,
     base_weights = params$installments_weights,
@@ -91,8 +113,14 @@ simulate_loans <- function(scenario, params) {
     coefs$log_amount_limit *
       ((log_amount_limit - params$amount_limit_log_mean) / params$amount_limit_log_sd) +
     coefs$installments * (installments - 30) +
-    coefs$grace_days * (grace_days - 30)
-  interaction_flag <- utilization_ratio > 0.9 & grace_days >= 45
+    coefs$grace_days * (grace_days - 30) +
+    coefs$bureau_score * ((bureau_score - 680) / 100) +
+    coefs$int_rate * (int_rate - 12) +
+    coefs$log_card_spend *
+      ((log_card_spend - params$card_spend_log_mean) /
+         sqrt(params$card_spend_z_coef^2 + params$card_spend_noise_sd^2))
+  interaction_flag <- (utilization_ratio > 0.9 & grace_days >= 45) |
+    (bureau_score < 620 & utilization_ratio > 0.75)
   linear_predictor <- lp_linear + gamma * interaction_flag
 
   u <- pmin(pmax(runif(n), 1e-12), 1 - 1e-12)
@@ -131,6 +159,9 @@ simulate_loans <- function(scenario, params) {
     amount_limit = amount_limit,
     amount_lend = amount_lend,
     utilization_ratio = utilization_ratio,
+    bureau_score = bureau_score,
+    int_rate = int_rate,
+    credit_card_spend = credit_card_spend,
     latent_risk = z,
     lp_linear = lp_linear,
     interaction_flag = interaction_flag,
@@ -164,6 +195,12 @@ validate_simulated <- function(simulated, scenario, params) {
   }
   if (!all(simulated$utilization_ratio > 0 & simulated$utilization_ratio < 1)) {
     fail("scenario %s: utilization_ratio outside (0, 1)", scenario$scenario_id)
+  }
+  if (!all(simulated$bureau_score >= 320 & simulated$bureau_score <= 850) ||
+      !all(simulated$int_rate >= 4 & simulated$int_rate <= 32) ||
+      !all(simulated$credit_card_spend > 0)) {
+    fail("scenario %s: bureau_score/int_rate/credit_card_spend out of range",
+         scenario$scenario_id)
   }
   if (!isTRUE(all.equal(
     simulated$amount_lend,

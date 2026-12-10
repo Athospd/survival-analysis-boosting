@@ -20,9 +20,12 @@ Purpose: validate the pipeline and methodology against known ground truth before
 - `utilization_ratio ~ Beta(a,b)` (correlated with latent risk); `amount_lend = amount_limit * utilization_ratio`.
 - `installments ∈ {12, 24, 36, 48}`: higher latent risk skews toward longer terms. This is the loan's actual contractual term (replaces the earlier fixed-36-month assumption).
 - `grace_days ∈ {15, 30, 45, 60}`: higher latent risk skews toward 45-60 days.
+- `bureau_score`: FICO-like score in [320, 850], mean decreasing in latent risk (higher risk = lower score) + noise.
+- `int_rate`: lender-assigned interest rate (% p.a.), increasing in latent risk + noise (mirrors the real-data pricing feature).
+- `credit_card_spend`: monthly card spending, log-normal increasing in latent risk + noise.
 
 **Generative design (Cox-type)**:
-- Baseline hazard (Weibull) x `exp(linear terms + interaction term)`. Non-linearity levels (none/moderate/strong) are realized via a business-grounded interaction, e.g. `utilization_ratio > 0.9 & grace_days >= 45`, not a generic abstract term.
+- Baseline hazard (Weibull) x `exp(linear terms + interaction term)`. Linear terms are in the observed features (utilization, log amount limit, installments, grace days, bureau score, interest rate, log card spend), so Cox PH is correctly specified at nonlinearity = none. Non-linearity levels (none/moderate/strong; log-hazard boosts 0 / 0.8 / 1.6, strengthened from the original 0 / 0.6 / 1.2) are realized via business-grounded interaction flags: `(utilization_ratio > 0.9 & grace_days >= 45) OR (bureau_score < 620 & utilization_ratio > 0.75)` (~11% prevalence), not a generic abstract term.
 - Survival clock starts at `first_due_date = origination_date + grace_days` (avoids immortal-time bias in the grace period); `grace_days` is ALSO kept as a covariate/feature, since it independently correlates with latent risk.
 - Draw event time from the hazard; independently draw a prepayment time per scenario's target rate.
 - `event_time = min(event_time_raw, prepay_time, installments)` -- i.e. administrative censoring at contract maturity is `installments`, not a fixed 36. The adapter/schema distinguishes:
@@ -44,7 +47,7 @@ Purpose: validate the pipeline and methodology against known ground truth before
 - **Oracle baseline**: true Weibull `S(h|x)` computed directly from the known data-generating parameters (not fitted) is included as a 5th reference column in Phase A metrics tables only -- a sanity ceiling, not applicable once real data (Stage 2) has unknown ground truth.
 
 Simulation output target maps into the same fixed internal schema as real data:
-`loan_id, origination_date, first_due_date, installments, event_time, event_status (default/prepaid/matured), <features incl. amount_limit, amount_lend, utilization_ratio, grace_days>`
+`loan_id, origination_date, first_due_date, installments, event_time, event_status (default/prepaid/matured), <features incl. amount_limit, amount_lend, utilization_ratio, grace_days, bureau_score, int_rate, credit_card_spend>`
 
 Sequencing: simulation study is built and validated FIRST. Real Lending Club sourcing (sub-agent dataset search) is deferred until pipeline + methodology are validated on simulation.
 

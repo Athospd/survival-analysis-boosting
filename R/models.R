@@ -16,11 +16,13 @@
 
 MODEL_FEATURES <- c(
   "log_amount_limit", "utilization_ratio", "log_amount_lend",
-  "installments", "grace_days"
+  "installments", "grace_days", "bureau_score", "int_rate",
+  "log_credit_card_spend"
 )
 
 make_features <- function(data) {
-  if (any(data$amount_limit <= 0) || any(data$amount_lend <= 0)) {
+  if (any(data$amount_limit <= 0) || any(data$amount_lend <= 0) ||
+      any(data$credit_card_spend <= 0)) {
     stop("amounts must be positive for log transforms", call. = FALSE)
   }
   data.frame(
@@ -28,7 +30,10 @@ make_features <- function(data) {
     utilization_ratio = data$utilization_ratio,
     log_amount_lend = log(data$amount_lend),
     installments = data$installments,
-    grace_days = data$grace_days
+    grace_days = data$grace_days,
+    bureau_score = data$bureau_score,
+    int_rate = data$int_rate,
+    log_credit_card_spend = log(data$credit_card_spend)
   )
 }
 
