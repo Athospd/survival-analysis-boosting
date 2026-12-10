@@ -47,15 +47,20 @@ knitr::kable(brier_wide, digits = 3,
 ```
 
 Reading guide: rankings (AUC) are tightly bunched — every fitted model
-sits within ~0.005 AUC of the oracle at most horizons. Brier separates
-the label-construction variants far more than the algorithms: the
-`exclude` binary models are badly calibrated on the shared population
-(they were trained on a selected subsample), while `code0` binary
-models — whose training labels match the ground-truth coding
-(prepaid-before-h coded 0) — lead on Brier. Survival probabilities are
-*net* risks (competing prepayment/maturity ignored), so their Brier
-scores carry a structural penalty under this crude-incidence coding,
-most visible at h=36.
+sits within ~0.005 AUC of the oracle at most horizons. Raw Brier
+separates the label-construction variants far more than the
+algorithms, but that gap is mostly a **base-rate artefact** (issue
+#5): `exclude` training drops ambiguous non-defaults, inflating its
+training prevalence (at h=36 it targets ~0.42-0.47 mean prediction vs
+0.245 test prevalence), while `code0` slightly *under*states it
+(0.216 vs 0.245). Intercept-only recalibration to test prevalence
+removes most of the raw Brier gap (see Calibration section below) —
+it is not evidence of covariate selection bias, because in this DGP
+prepayment is covariate-independent so dropping ambiguous rows
+changes the prior, not the conditional risk. Survival *net-risk*
+probabilities carry a separate structural Brier penalty under this
+crude-incidence coding, most visible at h=36; the crude-CIF variants
+below remove that penalty by construction.
 
 ```{r}
 ggplot(auc_h, aes(horizon, auc, colour = combo)) +
@@ -84,14 +89,13 @@ knitr::kable(aggregate(cbind(auc, brier) ~ combo + censoring_rate, data = h36, m
              digits = 4, caption = "Net vs crude at h=36 by censoring rate")
 ```
 
-Pooled, crude variants lead on both metrics (AUC 0.8204/0.8204 vs net
-0.8161/0.8146; Brier 0.1031/0.1014 vs 0.1131/0.1122 — now at code0
+Pooled, crude variants lead on both metrics (AUC 0.8204/0.8201 vs net
+0.8161/0.8142; Brier 0.1031/0.1014 vs 0.1131/0.1122 — now at code0
 binary level and ahead of the net-risk oracle). The Brier gain grows
-with censoring rate (at h=36, 60% censoring: 0.113 crude vs
-0.166-0.168 net), as theory predicts: the more loans exit by
-prepayment, the more net-risk probabilities overshoot crude
-incidence. Mean CIFs track observed crude default incidence closely
-at every horizon (within ~0.01 at both censoring extremes in checks).
+with censoring rate (see h=36 table above), as theory predicts: the
+more loans exit by prepayment, the more net-risk probabilities
+overshoot crude incidence. Mean CIFs track observed crude default
+incidence closely at every horizon.
 
 ## Summary across horizons and the scenario grid
 
@@ -140,7 +144,9 @@ variant_tbl <- do.call(rbind, lapply(c("logistic_regression", "xgboost_binary"),
     auc_code0_minus_exclude = mean(sub$auc[sub$variant == "code0"]) -
       mean(sub$auc[sub$variant == "exclude"]),
     brier_code0_minus_exclude = mean(sub$brier[sub$variant == "code0"]) -
-      mean(sub$brier[sub$variant == "exclude"])
+      mean(sub$brier[sub$variant == "exclude"]),
+    brier_recal_code0_minus_exclude = mean(sub$brier_recal[sub$variant == "code0"]) -
+      mean(sub$brier_recal[sub$variant == "exclude"])
   )
 }))
 knitr::kable(variant_tbl, digits = 4,
@@ -150,15 +156,14 @@ knitr::kable(variant_tbl, digits = 4,
 Key readings:
 
 - **Algorithm within binary framing** (XGB binary − LR, code0):
-  +0.0003 overall, but monotone in nonlinearity (−0.0028 / −0.0007 /
-  +0.0043) — boosting's edge appears only where the DGP is actually
-  non-linear, as designed, and is larger under the strengthened
-  interaction than in the original DGP (+0.0028 at strong previously).
-- **Framing within XGBoost** (survival:cox − binary code0): −0.0043 —
+  −0.0000 overall, but monotone in nonlinearity (−0.0034 / −0.0009 /
+  +0.0042) — boosting's edge appears only where the DGP is actually
+  non-linear, as designed.
+- **Framing within XGBoost** (survival:cox − binary code0): −0.0045 —
   net-risk survival framing does *not* improve ranking here.
 - **Framing for the linear pair** (CoxPH − LR code0): −0.0026.
-- **Headline contrast** (XGB binary code0 − CoxPH): +0.0028
-  (SD 0.0074, 22/36 wins) — a coin flip dressed as a small mean edge.
+- **Headline contrast** (XGB binary code0 − CoxPH): +0.0025
+  (SD 0.0073, 22/36 wins) — a coin flip dressed as a small mean edge.
 
 ## Paired confidence intervals
 
@@ -176,15 +181,54 @@ knitr::kable(cs, digits = 4,
 ```
 
 At scenario level: crude-minus-net excludes zero for both survival
-pairs on both metrics (AUC +0.0042 [+0.0026, +0.0059] and
-+0.0058 [+0.0037, +0.0079]; Brier −0.0106/−0.0108 with intervals
+pairs on both metrics (AUC +0.0043 [+0.0026, +0.0059] and
++0.0059 [+0.0038, +0.0080]; Brier −0.0099/−0.0109 with intervals
 excluding zero); net framing contrasts are significantly negative
-(CoxPH−LR AUC −0.0030 [−0.0037, −0.0014]; XGB-survival−XGB-binary
-−0.0043 [−0.0063, −0.0024]); the headline XGB-binary−CoxPH contrast
-is +0.0028 [−0.0005, +0.0062] — its interval now *includes* zero at
+(CoxPH−LR AUC −0.0026 [−0.0036, −0.0015]; XGB-survival−XGB-binary
+−0.0045 [−0.0060, −0.0030]); the headline XGB-binary−CoxPH contrast
+is +0.0025 [−0.0008, +0.0059] — its interval *includes* zero at
 scenario level, as does the within-binary algorithm contrast
-(XGB−LR: [−0.0025, +0.0030]). Variant (code0−exclude) Brier effects
-exclude zero by a wide margin.
+(XGB−LR: [−0.0029, +0.0029]). Variant (code0−exclude) raw-Brier
+effects exclude zero by a wide margin, but see the calibration
+section: most of that gap is an intercept/base-rate artefact.
+
+## Calibration and the label-construction artefact
+
+`metrics_table` now carries `mean_pred`, `log_loss`, `null_brier`
+(intercept-only Brier at test prevalence), calibration intercept/
+slope (logistic recalibration `y ~ logit(p)`), and `brier_recal`
+(Brier after an intercept-only shift matching test prevalence — a
+diagnostic that removes the base-rate component; it uses test
+labels, so it bounds deployable recalibration gains):
+
+```{r}
+bin_cal <- metrics[metrics$model %in% c("logistic_regression", "xgboost_binary"), ]
+cal_tbl <- aggregate(
+  cbind(mean_pred, prevalence, brier, brier_recal, null_brier, log_loss,
+        calib_intercept, calib_slope) ~ model + variant + horizon,
+  data = bin_cal, mean
+)
+knitr::kable(cal_tbl, digits = 3,
+             caption = "Binary-model calibration by variant x horizon (scenario-averaged)")
+```
+
+The raw Brier gap between variants is overwhelmingly an intercept
+(base-rate) artefact, not covariate selection: prepayment is
+covariate-independent in this DGP, so dropping ambiguous rows shifts
+the training prior (exclude h=36 mean prediction 0.468 vs prevalence
+0.245; calibration intercept ≈ −1.4). Intercept recalibration
+collapses the pooled Brier gap from ~0.030–0.034 to ~0.002–0.003
+(see variant table above), and raw exclude Brier at h=36
+(0.217–0.223) is worse than the intercept-only null (0.183) — a
+scoring-convention failure, not a discrimination failure (the AUC
+variant gap is only ~0.003–0.004 pooled). `code0` is also not
+calibrated in the large at h=36 (mean prediction 0.216 vs prevalence
+0.245): matching the ground-truth *coding rule* does not match the
+*rate*, because training-view prevalence differs from test
+prevalence under censoring. Brier rankings in this report should
+therefore be read from `brier_recal` (report both), and the earlier
+"selection bias is the big lever" framing is withdrawn in favour of
+this base-rate explanation.
 
 ## Unseasoned-vintage slice
 

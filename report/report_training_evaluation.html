@@ -332,69 +332,75 @@ window.Quarto = {
 </section>
 <section id="follow-up-windows" class="level2">
 <h2 class="anchored" data-anchor-id="follow-up-windows">Follow-up windows</h2>
-<p>For a loan originated in month <span class="math inline">\(m\)</span>, follow-up is <span class="math inline">\(48 - m\)</span> months in the training view and <span class="math inline">\(84 - m\)</span> in the evaluation view:</p>
+<p>For a loan originated in month <span class="math inline">\(m\)</span>, follow-up is grace-adjusted and floored to whole months (issue #2 fix): the event clock starts at first due date (<code>origination + grace_days</code>), so follow-up is <span class="math inline">\(\lfloor\text{cap} - m - \text{grace\_days}/30\rfloor\)</span> — shown below at grace = 45 days (the range across grace values is at most 1 month):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">12</span>, <span class="dv">24</span>, <span class="dv">36</span>, <span class="dv">37</span>, <span class="dv">48</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>follow <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">origination_month =</span> m,</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">cohort =</span> <span class="fu">ifelse</span>(m <span class="sc">%in%</span> params<span class="sc">$</span>train_months, <span class="st">"train"</span>, <span class="st">"test"</span>),</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">training_followup =</span> params<span class="sc">$</span>train_cutoff <span class="sc">-</span> m,</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">evaluation_followup =</span> params<span class="sc">$</span>obs_end_date <span class="sc">-</span> m</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">training_followup_g45 =</span> <span class="fu">pmax</span>(<span class="dv">0</span>, <span class="fu">floor</span>(params<span class="sc">$</span>train_cutoff <span class="sc">-</span> m <span class="sc">-</span> <span class="dv">45</span> <span class="sc">/</span> <span class="dv">30</span>)),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">evaluation_followup_g45 =</span> <span class="fu">pmax</span>(<span class="dv">0</span>, <span class="fu">floor</span>(params<span class="sc">$</span>obs_end_date <span class="sc">-</span> m <span class="sc">-</span> <span class="dv">45</span> <span class="sc">/</span> <span class="dv">30</span>))</span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(follow, <span class="at">caption =</span> <span class="st">"Follow-up (months) by origination month and view"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(follow, <span class="at">caption =</span> <span class="st">"Grace-adjusted follow-up (grace=45d example) by origination month"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Follow-up (months) by origination month and view</caption>
+<caption>Grace-adjusted follow-up (grace=45d example) by origination month</caption>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 9%">
+<col style="width: 30%">
+<col style="width: 33%">
+</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: right;">origination_month</th>
 <th style="text-align: left;">cohort</th>
-<th style="text-align: right;">training_followup</th>
-<th style="text-align: right;">evaluation_followup</th>
+<th style="text-align: right;">training_followup_g45</th>
+<th style="text-align: right;">evaluation_followup_g45</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: right;">1</td>
 <td style="text-align: left;">train</td>
-<td style="text-align: right;">47</td>
-<td style="text-align: right;">83</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">81</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">12</td>
 <td style="text-align: left;">train</td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">72</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">70</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">24</td>
 <td style="text-align: left;">train</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">60</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">58</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">36</td>
 <td style="text-align: left;">train</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">48</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">46</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">37</td>
 <td style="text-align: left;">test</td>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">47</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">45</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">48</td>
 <td style="text-align: left;">test</td>
 <td style="text-align: right;">0</td>
-<td style="text-align: right;">36</td>
+<td style="text-align: right;">34</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>Month-48 test originations have <strong>zero</strong> training follow-up (all such loans are <code>censored</code> at <code>event_time = 0</code> in the training view and never enter fitting); the same loans have 36 months of grading follow-up — exactly the maximum horizon.</p>
+<p>Month-48 test originations have <strong>zero</strong> training follow-up (all such loans are <code>censored</code> at <code>event_time = 0</code> in the training view and never enter fitting); the same loans have 34-35 months of grading follow-up depending on grace days — just short of the 36-month maximum horizon, so h=36 ground truth for the final vintages is snapshot-censored for events completing in month 36. This is a small, documented imperfection in the grading window (2 of 48 cohorts affected).</p>
 </section>
 <section id="status-mix-how-much-the-cap-hides" class="level2">
 <h2 class="anchored" data-anchor-id="status-mix-how-much-the-cap-hides">Status mix: how much the cap hides</h2>
@@ -428,19 +434,19 @@ window.Quarto = {
 <td style="text-align: left;">1</td>
 <td style="text-align: left;">training (48)</td>
 <td style="text-align: left;">train</td>
-<td style="text-align: right;">0.221</td>
-<td style="text-align: right;">0.303</td>
-<td style="text-align: right;">0.292</td>
-<td style="text-align: right;">0.184</td>
+<td style="text-align: right;">0.216</td>
+<td style="text-align: right;">0.298</td>
+<td style="text-align: right;">0.279</td>
+<td style="text-align: right;">0.208</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">5</td>
 <td style="text-align: left;">training (48)</td>
 <td style="text-align: left;">test</td>
-<td style="text-align: right;">0.077</td>
-<td style="text-align: right;">0.113</td>
+<td style="text-align: right;">0.058</td>
+<td style="text-align: right;">0.089</td>
 <td style="text-align: right;">0.000</td>
-<td style="text-align: right;">0.810</td>
+<td style="text-align: right;">0.854</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">9</td>
@@ -448,17 +454,17 @@ window.Quarto = {
 <td style="text-align: left;">train</td>
 <td style="text-align: right;">0.253</td>
 <td style="text-align: right;">0.335</td>
-<td style="text-align: right;">0.412</td>
-<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.411</td>
+<td style="text-align: right;">0.001</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">13</td>
 <td style="text-align: left;">evaluation (84)</td>
 <td style="text-align: left;">test</td>
-<td style="text-align: right;">0.250</td>
-<td style="text-align: right;">0.329</td>
-<td style="text-align: right;">0.383</td>
-<td style="text-align: right;">0.038</td>
+<td style="text-align: right;">0.249</td>
+<td style="text-align: right;">0.328</td>
+<td style="text-align: right;">0.376</td>
+<td style="text-align: right;">0.047</td>
 </tr>
 </tbody>
 </table>
@@ -515,26 +521,26 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;">default</td>
 <td style="text-align: left;">default</td>
-<td style="text-align: right;">12153</td>
-<td style="text-align: right;">0.198</td>
+<td style="text-align: right;">13616</td>
+<td style="text-align: right;">0.205</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">prepaid</td>
 <td style="text-align: left;">prepaid</td>
-<td style="text-align: right;">14007</td>
-<td style="text-align: right;">0.229</td>
+<td style="text-align: right;">15732</td>
+<td style="text-align: right;">0.237</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">matured</td>
 <td style="text-align: left;">matured</td>
-<td style="text-align: right;">33400</td>
-<td style="text-align: right;">0.545</td>
+<td style="text-align: right;">34807</td>
+<td style="text-align: right;">0.524</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">censored</td>
 <td style="text-align: left;">censored</td>
-<td style="text-align: right;">1721</td>
-<td style="text-align: right;">0.028</td>
+<td style="text-align: right;">2269</td>
+<td style="text-align: right;">0.034</td>
 </tr>
 </tbody>
 </table>
@@ -642,7 +648,7 @@ window.Quarto = {
 <tr class="even">
 <td style="text-align: left;">censored</td>
 <td style="text-align: left;">censored</td>
-<td style="text-align: right;">0.616</td>
+<td style="text-align: right;">0.618</td>
 </tr>
 </tbody>
 </table>

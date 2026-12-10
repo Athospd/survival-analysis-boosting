@@ -6,7 +6,9 @@
 #                    and tuning may touch
 #   evaluation view  capped at obs_end_date (84): metrics/grading only
 # For a loan originated in month m the follow-up cap is
-# (calendar_end - m) months. Outcomes after the cap are masked as
+# floor(calendar_end - m - grace_days/30) months (issue #2: the event
+# clock starts at first due date, origination + grace, so follow-up is
+# grace-adjusted). Outcomes after the cap are masked as
 # "censored" at the cap -- the training view therefore never reveals
 # a post-48 default/prepayment/maturity. (Month-48 originations have
 # 0 training follow-up: event_time 0, status "censored"; they are
@@ -35,7 +37,13 @@ adapt_view <- function(simulated, params, view = c("training", "evaluation")) {
   }
   calendar_end <- if (view == "training") params$train_cutoff else params$obs_end_date
 
-  followup_months <- calendar_end - simulated$origination_month
+  # Follow-up measured in the event clock's time origin (first due
+  # date = origination + grace_days), not from origination month:
+  # grace-adjusted, floored to whole months, clipped at 0 (issue #2).
+  followup_months <- pmax(
+    0L,
+    floor(calendar_end - simulated$origination_month - simulated$grace_days / 30)
+  )
   observed_status <- ifelse(
     simulated$outcome_time_latent <= followup_months,
     simulated$outcome_status_latent,
@@ -51,6 +59,15 @@ adapt_view <- function(simulated, params, view = c("training", "evaluation")) {
           simulated$outcome_time_latent > followup_months)) {
     stop("adapter leakage: observed outcome beyond calendar cap (view = ", view, ")",
          call. = FALSE)
+  }
+  # Same invariant against the latent calendar completion date of the
+  # outcome: origination_month + grace (first-due offset) + latent
+  # event months must lie within the calendar cap for observed rows.
+  outcome_calendar <- simulated$origination_month +
+    simulated$grace_days / 30 + simulated$outcome_time_latent
+  if (any(observed_status != "censored" & outcome_calendar > calendar_end)) {
+    stop("adapter leakage: observed outcome completes after calendar cap ",
+         "(view = ", view, ")", call. = FALSE)
   }
 
   oracle <- lapply(params$horizons, function(h) {
@@ -126,9 +143,13 @@ validate_adapted <- function(adapted, params, view = c("training", "evaluation")
   if (nrow(adapted) != params$n_loans_per_scenario) {
     fail("%s: expected %d rows, got %d", where, params$n_loans_per_scenario, nrow(adapted))
   }
+  expected_followup <- pmax(
+    0L,
+    floor(calendar_end - adapted$origination_month - adapted$grace_days / 30)
+  )
   if (!all(adapted$observation_end == calendar_end) ||
-      !all(adapted$followup_months == calendar_end - adapted$origination_month)) {
-    fail("%s: observation_end/followup_months inconsistent with calendar cap %d", where, calendar_end)
+      !all(adapted$followup_months == expected_followup)) {
+    fail("%s: observation_end/followup_months inconsistent with grace-adjusted calendar cap %d", where, calendar_end)
   }
   # The core leakage invariant, checkable on the masked output alone.
   if (any(adapted$event_time > adapted$followup_months)) {

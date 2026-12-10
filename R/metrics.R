@@ -158,6 +158,47 @@ ks_statistic <- function(y, score) {
 
 brier_score <- function(y, prob) mean((prob - y)^2)
 
+log_loss_score <- function(y, prob) {
+  p <- pmin(pmax(prob, 1e-15), 1 - 1e-15)
+  -mean(y * log(p) + (1 - y) * log(1 - p))
+}
+
+# Calibration intercept/slope from glm(y ~ logit(p)), plus Brier after
+# an intercept-only prior correction shifting logit(p) so the mean
+# predicted probability equals the observed prevalence (diagnostic:
+# removes the base-rate component of Brier; uses test labels, so it is
+# an upper bound on deployable recalibration gains -- issue #5).
+calibration_stats <- function(y, prob) {
+  p <- pmin(pmax(prob, 1e-6), 1 - 1e-6)
+  lp <- stats::qlogis(p)
+  prevalence <- mean(y)
+  fit <- tryCatch(
+    suppressWarnings(stats::glm(y ~ lp, family = stats::binomial())),
+    error = function(e) NULL
+  )
+  calib_intercept <- if (is.null(fit)) NA_real_ else unname(coef(fit)[1])
+  calib_slope <- if (is.null(fit)) NA_real_ else unname(coef(fit)[2])
+
+  brier_recal <- NA_real_
+  if (prevalence > 0 && prevalence < 1) {
+    shift <- tryCatch(
+      stats::uniroot(
+        function(d) mean(stats::plogis(lp + d)) - prevalence,
+        interval = c(-10, 10), tol = 1e-8
+      )$root,
+      error = function(e) NA_real_
+    )
+    if (!is.na(shift)) {
+      brier_recal <- mean((stats::plogis(lp + shift) - y)^2)
+    }
+  }
+  list(
+    calib_intercept = calib_intercept,
+    calib_slope = calib_slope,
+    brier_recal = brier_recal
+  )
+}
+
 # Paired AUC contrasts across scenario x horizon groups (the unit at
 # which models share identical ground truth), overall and by
 # nonlinearity level. Used by the results/conclusion reports.
@@ -256,6 +297,8 @@ compute_metrics <- function(predictions, evaluation_test, scenario_grid, params)
            " model ", combo$model, " variant ", combo$variant,
            " horizon ", expected$horizon[i], call. = FALSE)
     }
+    calib <- calibration_stats(s$y, s$prob)
+    prevalence <- mean(s$y)
     data.frame(
       scenario_id = expected$scenario_id[i],
       censoring_rate = scenario_grid$censoring_rate[
@@ -266,10 +309,16 @@ compute_metrics <- function(predictions, evaluation_test, scenario_grid, params)
       variant = combo$variant,
       horizon = expected$horizon[i],
       n = nrow(s),
-      prevalence = mean(s$y),
+      prevalence = prevalence,
+      mean_pred = mean(s$prob),
       auc = auc_rank(s$y, s$prob),
       ks = ks_statistic(s$y, s$prob),
       brier = brier_score(s$y, s$prob),
+      brier_recal = calib$brier_recal,
+      null_brier = prevalence * (1 - prevalence),
+      log_loss = log_loss_score(s$y, s$prob),
+      calib_intercept = calib$calib_intercept,
+      calib_slope = calib$calib_slope,
       stringsAsFactors = FALSE
     )
   })
