@@ -1,11 +1,13 @@
 # Survival vs. Boosting vs. Classification for Personal Loan Credit Risk
 # Phase A (simulation) pipeline -- PLAN.md build order.
-# Steps 1-3, 5-7 wired: configuration + simulation generator (branched over
+# Steps 1-3, 5-8 wired: configuration + simulation generator (branched over
 # the 9-scenario grid) + adapter (Month-48 training view / Month-84
 # evaluation view per scenario) + out-of-time split (identical loan_ids
 # in both views) + per-horizon binary labels (training view, train split)
 # + 4-model fits (independent XGBoost tuning, grouped CV by month)
-# + reports. Steps 8-10 (Breslow conversion, metrics,
+# + Breslow conversion of survival fits to per-horizon probabilities
+# + metrics on the shared Month-84 test population (oracle included)
+# + reports. Step 10 (results/conclusion reports,
 # labels, models, metrics, results) land as additional targets here as
 # each step is implemented; their stub functions already live in R/ and
 # stop with a clear "not yet implemented" message until then.
@@ -199,6 +201,47 @@ list(
     fit_xgboost_survival(training_train, plan_params),
     pattern = map(training_train),
     iteration = "list"
+  ),
+
+  # --- Step 8: Breslow conversion ------------------------------------------
+  # Survival fits -> P(default by h | x) on the test split, per scenario.
+  tar_target(
+    predictions_coxph,
+    predict_survival_probabilities(
+      fits_coxph, training_train, training_test, plan_params
+    ),
+    pattern = map(fits_coxph, training_train, training_test),
+    iteration = "list"
+  ),
+  tar_target(
+    predictions_xgboost_survival,
+    predict_survival_probabilities(
+      fits_xgboost_survival, training_train, training_test, plan_params
+    ),
+    pattern = map(fits_xgboost_survival, training_train, training_test),
+    iteration = "list"
+  ),
+  tar_target(
+    survival_predictions_all,
+    combine_survival_predictions(
+      predictions_coxph, predictions_xgboost_survival, scenario_grid
+    )
+  ),
+
+  # --- Step 9: metrics on the shared test population -----------------------
+  # All model predictions (binary fits, survival Breslow probabilities,
+  # oracle) assembled long; scored by AUC/KS/Brier against Month-84
+  # evaluation-view ground truth (default-by-h, no exclusion).
+  tar_target(
+    all_predictions,
+    assemble_predictions(
+      fits_logistic, fits_xgboost_binary, survival_predictions_all,
+      evaluation_test_all, plan_params
+    )
+  ),
+  tar_target(
+    metrics_table,
+    compute_metrics(all_predictions, evaluation_test_all, scenario_grid, plan_params)
   ),
 
   # --- Reports (stubs; populated in Steps 4 and 10) ------------------------

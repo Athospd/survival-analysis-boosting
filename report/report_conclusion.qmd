@@ -1,26 +1,147 @@
 ---
 title: "Conclusion"
 format: html
+execute:
+  warning: false
+  message: false
 ---
 
 # Conclusion
 
-Skeleton stub (Phase A Step 1). Written in Step 10, once results exist.
-**This report must explicitly address the hypothesis ordering:**
+## The question
+
+Hypothesis (from `PLAN.md`):
+
+> `LR < XGB(binary) ?⋛? CoxPH < XGB(survival:cox)`
+
+Survival framing uses more information (time-to-event, censoring) than
+fixed-horizon binary labels; boosting extracts more signal than a
+linear model. Which effect dominates — does traditional XGBoost beat
+CoxPH, or does target framing beat algorithm choice?
 
 ```{r}
-cat("LR < XGB(binary) ?⋛? CoxPH < XGB(survival:cox)\n")
+targets::tar_source()
 params <- targets::tar_read(plan_params)
-cat("Graded at horizons:", paste(params$horizons, collapse = ", "), "months\n")
+metrics <- targets::tar_read(metrics_table)
+metrics$combo <- ifelse(metrics$variant == "n/a", metrics$model,
+                        paste(metrics$model, metrics$variant, sep = " | "))
+mean_auc <- function(model, variant) {
+  mean(metrics$auc[metrics$model == model & metrics$variant == variant])
+}
+pd <- paired_auc_differences(metrics, params)
+knitr::kable(pd, digits = 4, caption = "Paired AUC contrasts (36 scenario-horizon pairs each)")
 ```
 
-## To be answered
+## Answer in one paragraph
 
-- Does traditional XGBoost (binary) beat CoxPH, or does target
-  framing (survival) beat algorithm choice?
-- Where does the ordering flip (or not) across censoring rates,
-  nonlinearity levels, and horizons?
-- Does the binary label-construction choice (exclude vs. code-as-0)
-  change the conclusion?
-- TODO (Step 10): answer the above from the results; do not carry
-  any of this text into Phase B (real data) conclusions unexamined.
+On ranking (AUC), **neither effect dominates, and the hypothesized
+ordering is not recovered**: pooled mean AUCs are XGBoost-binary
+(code0) `r round(mean_auc("xgboost_binary", "code0"), 4)` ≈ LR (code0)
+`r round(mean_auc("logistic_regression", "code0"), 4)` > CoxPH
+`r round(mean_auc("coxph", "n/a"), 4)` > XGBoost-survival
+`r round(mean_auc("xgboost_survival", "n/a"), 4)`, all within 0.005 of
+each other and of the oracle (0.7487). Paired contrasts say the same:
+framing effects are slightly *negative* (CoxPH − LR = −0.0030;
+XGB-survival − XGB-binary = −0.0048), the algorithm effect within
+binary framing is ≈0 overall (+0.0006) and only emerges at strong
+nonlinearity (+0.0028, vs −0.0012 at none). The headline
+cross-comparison (XGB-binary vs CoxPH, +0.0036, SD 0.0082, 19/36
+wins) is a coin flip. Where a large, robust effect *does* appear is
+the label-construction variant on Brier score: `code0` beats
+`exclude` by ~0.033–0.035 for both binary models — the exclude
+branch's selection bias, not framing per se, is the big lever in this
+study.
+
+## Algorithm choice vs target framing
+
+Decomposing the grid (paired AUC differences, code0 binary as the
+binary representative):
+
+- **Boosting within binary framing** (XGB − LR): essentially zero on
+  average, monotone in the DGP's nonlinearity level
+  (−0.0012 / +0.0003 / +0.0028). This validates the controlled design:
+  boosting's edge appears only where there is non-linear signal to
+  extract, and here even at `strong` it is worth only ~0.003 AUC
+  because the interaction affects ~7% of loans.
+- **Survival framing within XGBoost** (survival:cox − binary):
+  −0.0048 overall, negative at every nonlinearity level. **Survival
+  framing within the linear pair** (CoxPH − LR): −0.0030.
+- **The cross pair** the hypothesis turns on (XGB-binary − CoxPH):
+  +0.0036 ± 0.0082. Traditional XGBoost does not meaningfully beat
+  CoxPH either; the two middle cells are statistically
+  indistinguishable in this simulation, and both framings' boosters
+  sit within ~0.005 AUC of the oracle.
+
+So the answer to "which dominates?" is: **neither, at the effect
+sizes this DGP produces** — and to the extent there is a consistent
+sign, it mildly favours the binary framing *as scored here*, for a
+reason that is partly artefactual (next section).
+
+## Why survival framing did not win on these metrics
+
+1. **Estimand/metric mismatch.** Ground truth codes prepaid-before-h
+   loans as 0 (the shared-population coding). Binary `code0` models
+   are trained on exactly that coding, so they directly fit the
+   scored estimand (crude default incidence). Survival models
+   estimate *net* risk (competing prepayment/maturity removed) —
+   the right ranking quantity, but probabilities that are
+   structurally too high for crude-incidence Brier, increasingly so
+   at long horizons and high prepayment rates. Even the oracle loses
+   Brier to code0 binary models for this reason. AUC is less
+   affected, yet the coding still defines which loans count as
+   positives, favouring crude-risk rankers.
+2. **Training labels were not that damaged.** Train cohorts
+   (months 1–36) have 12–47 months of follow-up at Month 48, so
+   binary labels are informative at all horizons for most train
+   loans; the unseasoned-vintage trap mainly hits the *test* cohort,
+   whose Month-84 outcomes grade everyone equally. Consistently, the
+   late-vintage slice (months 43–48) shows no survival advantage
+   (h=36 AUC: survival 0.756–0.759 vs code0 binary 0.768–0.771).
+3. **Little extra signal to extract.** The DGP hazard is log-linear
+   in five observed features plus one rare interaction; at
+   `nonlinearity = none` CoxPH is correctly specified and every model
+   is within ~0.004 AUC of the oracle. There is no headroom for
+   either effect to matter much.
+
+## Does the label-construction choice change the conclusion?
+
+- **On AUC:** No. `code0` − `exclude` is +0.003 to +0.004 for both
+  binary models; model ordering is unchanged.
+- **On Brier:** Yes, decisively. Exclude-trained probabilities are
+  calibrated to the selected training population (loans that
+  survived observation to h) and overpredict badly on the shared
+  population (mean Brier 0.141–0.144 vs 0.108–0.109 for code0; ~0.24
+  vs ~0.14 at h=36 in both unseasoned slices). Any Brier-based
+  ranking that includes an exclude-trained binary model is measuring
+  its selection bias, not its discrimination.
+
+## Limitations
+
+- One DGP family (Weibull baseline, five features, one interaction);
+  effect sizes — not just signs — are DGP artefacts. Real-data
+  (Stage 2) reruns may differ, especially where hazards are less
+  log-linear in the observed features.
+- Ground truth codes prepaid-before-h as 0 with no IPCW adjustment;
+  a net-risk evaluation (IPCW C-index/Brier) could plausibly favour
+  the survival framing — it was explicitly deferred in `PLAN.md`.
+- Paired differences are reported descriptively (mean/SD/win rate over
+  36 scenario-horizon groups); no formal significance testing.
+- Monthly-discrete times with Breslow tie handling; XGBoost
+  survival:cox margins are extreme for a few loans (probabilities
+  near 1), which Brier punishes under crude coding.
+
+## Bottom line
+
+The pipeline **does** recover the designed ground-truth contrasts
+where they are large enough to see: boosting gains only under
+nonlinearity, exclude-label selection bias is large and harmful, and
+all models sit near the oracle ranking ceiling. But the headline
+hypothesis — a clean `LR < XGB(binary) ≶ CoxPH < XGB(survival:cox)`
+ordering decided by framing-vs-algorithm dominance — is **not**
+supported at these effect sizes: the four fitted models are within
+noise of each other on AUC, survival framing is if anything slightly
+behind under crude-incidence scoring, and the only first-order
+effect is the binary label-construction choice on calibration.
+Stage 2 (real data) should keep the shared-population Month-84
+grading, and should consider an IPCW/net-risk metric alongside
+AUC/KS/Brier before drawing framing conclusions.

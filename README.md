@@ -4,7 +4,7 @@ R `{targets}` pipeline comparing Logistic Regression, XGBoost (binary),
 Cox PH, and XGBoost (`survival:cox`) under binary vs. time-to-event
 target framing. Design, hypothesis, and build order: see `PLAN.md`.
 
-## Layout (Phase A Steps 1-3, 5-7)
+## Layout (Phase A Steps 1-10 complete)
 
 ```
 _targets.R          pipeline definition (config + simulation/adapter/split/
@@ -26,7 +26,11 @@ R/
   models.R          Step 7: LR + XGB-binary (per horizon x variant, tuned),
                     CoxPH + XGB survival:cox (per scenario, tuned);
                     grouped CV by origination month, independent XGB tuning
-  metrics.R         Step 9 stub: AUC/KS/Brier vs. Month-84 ground truth
+  breslow.R         Step 8: Breslow baseline -> P(default by h | x) for both
+                    survival models (note: XGBoost R predict returns hazard
+                    ratios for survival:cox; log-transform to margins)
+  metrics.R         Step 9: assemble all predictions (incl. oracle) and
+                    score AUC/KS/Brier on the shared Month-84 test population
 report/
   report_training_evaluation.qmd  Month-48 training vs Month-84 evaluation views
   report_eda.qmd        simulated-data & parametrization report (Step 2 output)
@@ -60,7 +64,13 @@ training view censored at `train_cutoff = 48`; Months 49-84
 
 ## Next
 
-Step 4 (EDA) was covered early by `report_eda.qmd` and
-`report_training_evaluation.qmd`. Next: Phase A Step 8 — Breslow baseline
-hazard conversion of the two survival fits to per-horizon probabilities
-`P(default by h | x) = 1 - S(h|x)` on the test split.
+**Phase A is complete** (Steps 1–10): simulation → adapter (Month-48
+training / Month-84 evaluation views) → split → binary labels → 4-model
+fits → Breslow conversion → metrics → results/conclusion reports
+(`report_results.qmd`, `report_conclusion.qmd`). Headline finding: on
+AUC the four models are within ~0.005 of each other and of the oracle;
+neither framing nor algorithm dominates at these effect sizes, the
+boosting edge appears only under strong nonlinearity, and the
+exclude-label variant's selection bias is the one first-order effect
+(on Brier). Next: Phase B Step 11 (deferred) — locate the Lending Club
+Kaggle mirror and build the real-data adapter into the same schema.

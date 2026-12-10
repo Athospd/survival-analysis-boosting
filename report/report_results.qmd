@@ -1,25 +1,189 @@
 ---
-title: "Results"
+title: "Results (Phase A -- simulation)"
 format: html
+execute:
+  warning: false
+  message: false
 ---
 
 # Results
 
-Skeleton stub (Phase A Step 1). Populated in Step 10, after the
-simulation (Steps 2-3), split/labels (Steps 5-6), models (Steps 7-8),
-and metrics (Step 9) targets exist.
+All numbers come from the `metrics_table` target (252 rows: 9 scenarios
+x applicable model x variant x 4 horizons), scored on the shared
+Month-84 test population. Means below average over scenarios unless
+stated. The oracle is a reference column, not a competitor.
 
 ```{r}
-targets::tar_read(scenario_grid)
+targets::tar_source()
+library(ggplot2)
+
+params <- targets::tar_read(plan_params)
+metrics <- targets::tar_read(metrics_table)
+metrics$combo <- ifelse(metrics$variant == "n/a",
+                        metrics$model,
+                        paste(metrics$model, metrics$variant, sep = " | "))
+
+wide_mean <- function(value_col, by) {
+  agg <- aggregate(metrics[[value_col]], by = metrics[by], mean)
+  colnames(agg)[ncol(agg)] <- "value"
+  reshape(agg, idvar = setdiff(by, value_col), timevar = by[2], direction = "wide")
+}
 ```
 
-## Planned contents
+## Per-horizon headline tables
 
-- One AUC/KS/Brier comparison table per horizon (4 models x 2 binary
-  label-construction variants, plus the oracle reference column,
-  Phase A only), all scored against the shared test population using
-  Month-84 ground truth.
-- Summary across horizons and across the 9-scenario grid
-  (3 censoring/prepayment rates x 3 nonlinearity levels).
-- The unseasoned-vintage test slice examined separately -- the
-  clearest demonstration of the target-framing advantage.
+```{r}
+auc_h <- aggregate(auc ~ combo + horizon, data = metrics, mean)
+auc_wide <- reshape(auc_h, idvar = "combo", timevar = "horizon", direction = "wide")
+colnames(auc_wide) <- sub("auc\\.", "h", colnames(auc_wide))
+knitr::kable(auc_wide, digits = 3,
+             caption = "Mean AUC by horizon (averaged over 9 scenarios)")
+
+brier_h <- aggregate(brier ~ combo + horizon, data = metrics, mean)
+brier_wide <- reshape(brier_h, idvar = "combo", timevar = "horizon", direction = "wide")
+colnames(brier_wide) <- sub("brier\\.", "h", colnames(brier_wide))
+knitr::kable(brier_wide, digits = 3,
+             caption = "Mean Brier score by horizon (lower is better)")
+```
+
+Reading guide: rankings (AUC) are tightly bunched — every fitted model
+sits within ~0.005 AUC of the oracle at most horizons. Brier separates
+the label-construction variants far more than the algorithms: the
+`exclude` binary models are badly calibrated on the shared population
+(they were trained on a selected subsample), while `code0` binary
+models — whose training labels match the ground-truth coding
+(prepaid-before-h coded 0) — lead on Brier. Survival probabilities are
+*net* risks (competing prepayment/maturity ignored), so their Brier
+scores carry a structural penalty under this crude-incidence coding,
+most visible at h=36.
+
+```{r}
+ggplot(auc_h, aes(horizon, auc, colour = combo)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.2) +
+  labs(y = "Mean AUC", colour = NULL,
+       title = "AUC by horizon (binary code0/exclude, survival, oracle)") +
+  theme_minimal()
+```
+
+## Summary across horizons and the scenario grid
+
+```{r}
+summary_tbl <- aggregate(cbind(auc, ks, brier) ~ combo, data = metrics, mean)
+knitr::kable(summary_tbl, digits = 3,
+             caption = "Overall means by model x variant")
+
+by_nonlin <- aggregate(auc ~ combo + nonlinearity_level, data = metrics, mean)
+ggplot(by_nonlin, aes(combo, auc, fill = nonlinearity_level)) +
+  geom_col(position = position_dodge()) +
+  coord_flip() +
+  labs(x = NULL, y = "Mean AUC", fill = "nonlinearity",
+       title = "AUC by nonlinearity level") +
+  theme_minimal()
+
+by_cens <- aggregate(auc ~ combo + censoring_rate, data = metrics, mean)
+knitr::kable(by_cens, digits = 3,
+             caption = "Mean AUC by prepayment/censoring rate")
+```
+
+AUC rises with nonlinearity level for every model (the interaction
+makes high-risk loans easier to separate), and falls modestly as the
+censoring/prepayment rate grows — roughly equally for all models. No
+model's advantage grows systematically with censoring rate.
+
+## Paired contrasts (the hypothesis decomposition)
+
+Differences are paired at the scenario x horizon level (36 pairs:
+identical ground truth), so they remove scenario difficulty
+variation. SD and win counts show how noisy each contrast is.
+
+```{r}
+pd <- paired_auc_differences(metrics, params)
+knitr::kable(pd, digits = 4,
+             caption = "Paired AUC differences (positive favours the first-listed model)")
+```
+
+```{r}
+# Variant effect within each binary model (balanced grid: mean-of-differences
+# equals difference of means over the same 36 scenario-horizon groups).
+variant_tbl <- do.call(rbind, lapply(c("logistic_regression", "xgboost_binary"), function(mdl) {
+  sub <- metrics[metrics$model == mdl, ]
+  data.frame(
+    model = mdl,
+    auc_code0_minus_exclude = mean(sub$auc[sub$variant == "code0"]) -
+      mean(sub$auc[sub$variant == "exclude"]),
+    brier_code0_minus_exclude = mean(sub$brier[sub$variant == "code0"]) -
+      mean(sub$brier[sub$variant == "exclude"])
+  )
+}))
+knitr::kable(variant_tbl, digits = 4,
+             caption = "Label-construction variant effect (code0 minus exclude)")
+```
+
+Key readings:
+
+- **Algorithm within binary framing** (XGB binary − LR, code0):
+  +0.0006 overall, but monotone in nonlinearity (−0.0012 / +0.0003 /
+  +0.0028) — boosting's edge appears only where the DGP is actually
+  non-linear, as designed.
+- **Framing within XGBoost** (survival:cox − binary code0): −0.0048 —
+  survival framing does *not* improve ranking here.
+- **Framing for the linear pair** (CoxPH − LR code0): −0.0030.
+- **Headline contrast** (XGB binary code0 − CoxPH): +0.0036
+  (SD 0.0082, 19/36 wins) — a coin flip dressed as a small mean edge.
+
+## Unseasoned-vintage slice
+
+Test loans originated in months 37–48 have only 0–11 months of
+follow-up when the model is trained/scored at Month 48. Splitting the
+test cohort into early (37–42) and late/unseasoned (43–48) vintages
+and re-scoring the same predictions on each slice (scenario-averaged):
+
+```{r}
+preds <- targets::tar_read(all_predictions)
+ev_test <- targets::tar_read(evaluation_test_all)
+grid <- targets::tar_read(scenario_grid)
+
+slice_means <- function(months, label) {
+  sm <- compute_subset_metrics(preds, ev_test, grid, params,
+                               months = months, horizons = c(12L, 36L))
+  sm$combo <- ifelse(sm$variant == "n/a", sm$model,
+                     paste(sm$model, sm$variant, sep = " | "))
+  sm$slice <- label
+  sm
+}
+slices <- rbind(slice_means(37:42, "early test (37-42)"),
+                slice_means(43:48, "late/unseasoned test (43-48)"))
+slice_tab <- aggregate(cbind(auc, brier) ~ slice + combo + horizon, data = slices, mean)
+knitr::kable(slice_tab[slice_tab$horizon == 12, ], digits = 3,
+             caption = "Unseasoned slice at h=12 (scenario-averaged)")
+knitr::kable(slice_tab[slice_tab$horizon == 36, ], digits = 3,
+             caption = "Unseasoned slice at h=36 (scenario-averaged)")
+```
+
+All models degrade slightly from the early to the late slice
+(~0.01 AUC), but **no survival advantage materializes in the
+unseasoned slice**: at h=36 in months 43–48 the survival models'
+AUC (0.756–0.759) trails code0 binary (0.768–0.771) just as it does
+in the early slice. The exclude variant's Brier failure (~0.24 at
+h=36 vs ~0.14 for code0) persists in both slices — it is a
+training-label selection effect, not a vintage effect.
+
+## Oracle gap
+
+```{r}
+oracle_means <- aggregate(auc ~ horizon, data = metrics[metrics$model == "oracle", ], mean)
+gap_tbl <- do.call(rbind, lapply(unique(metrics$combo), function(cb) {
+  sub <- metrics[metrics$combo == cb, ]
+  data.frame(combo = cb,
+             mean_auc_gap_to_oracle = mean(oracle_means$auc[match(sub$horizon, oracle_means$horizon)] - sub$auc))
+}))
+knitr::kable(gap_tbl, digits = 4,
+             caption = "Mean AUC gap to oracle by combo (positive = room left on the table)")
+```
+
+On ranking, every fitted model is within ~0.005 AUC of the oracle
+ceiling — the five-feature DGP leaves little signal beyond what a
+linear model already captures. (On Brier the oracle is *not* the
+ceiling: it is a net-risk probability scored against crude-incidence
+ground truth, so code0 binary models beat it — see Conclusion.)

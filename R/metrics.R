@@ -1,8 +1,271 @@
-# Phase A Step 9 (not yet implemented): per-horizon AUC-ROC, KS
-# statistic, and Brier score for all 4 models x 2 label-construction
-# variants (x oracle reference), all scored against the single shared
-# test population using Month-84 (evaluation-view) ground truth.
+# Phase A Step 9: metrics on the shared test population.
+#
+# Ground truth comes from the EVALUATION view (Month-84) test split:
+#   y_h = 1 if an observed default occurred with event_time <= h,
+#         0 otherwise (prepaid/matured/censored at or before h, or any
+#         outcome after h).
+# This is the single shared test population per horizon: NO loan is
+# excluded (including loans the Exclude-variant binary models dropped
+# from their TRAINING labels), so every model/variant is scored on
+# identical (loan, horizon) rows. Prepaid-before-h loans enter as
+# y = 0; IPCW-style handling is explicitly deferred (PLAN.md).
+#
+# Predictions assembled here:
+#   logistic_regression / xgboost_binary -- from Step-7 fits (per
+#     horizon x label-construction variant; variant kept in output)
+#   coxph / xgboost_survival -- Step-8 Breslow probabilities
+#     (variant "n/a": survival framing has no label construction)
+#   oracle -- 1 - oracle_S_h from the evaluation view (Phase A only)
 
-compute_metrics <- function(predictions, evaluation_view, params) {
-  stop("Phase A Step 9 not yet implemented: compute_metrics()", call. = FALSE)
+MODEL_ORDER <- c(
+  "logistic_regression", "xgboost_binary", "coxph",
+  "xgboost_survival", "oracle"
+)
+
+# Applicable (model, variant) combos: binary models carry the label-
+# construction variant; survival models and the oracle do not ("n/a").
+model_variant_combos <- function() {
+  rbind(
+    expand.grid(model = c("logistic_regression", "xgboost_binary"),
+                variant = c("exclude", "code0"), stringsAsFactors = FALSE),
+    data.frame(
+      model = c("coxph", "xgboost_survival", "oracle"),
+      variant = "n/a", stringsAsFactors = FALSE
+    )
+  )
+}
+
+extract_binary_predictions <- function(fit_branches) {
+  do.call(rbind, lapply(fit_branches, function(branch) {
+    do.call(rbind, lapply(branch, function(fit) {
+      data.frame(
+        scenario_id = fit$scenario_id,
+        model = fit$model,
+        variant = fit$variant,
+        horizon = fit$horizon,
+        loan_id = fit$predictions$loan_id,
+        prob = fit$predictions$prob,
+        stringsAsFactors = FALSE
+      )
+    }))
+  }))
+}
+
+assemble_predictions <- function(fits_logistic, fits_xgboost_binary,
+                                 survival_predictions, evaluation_test,
+                                 params) {
+  binary_lr <- extract_binary_predictions(fits_logistic)
+  binary_xb <- extract_binary_predictions(fits_xgboost_binary)
+
+  survival <- survival_predictions
+  survival$variant <- "n/a"
+  survival <- survival[, c("scenario_id", "model", "variant", "horizon", "loan_id", "prob")]
+
+  oracle <- do.call(rbind, lapply(params$horizons, function(h) {
+    data.frame(
+      scenario_id = evaluation_test$scenario_id,
+      model = "oracle",
+      variant = "n/a",
+      horizon = h,
+      loan_id = evaluation_test$loan_id,
+      prob = 1 - evaluation_test[[paste0("oracle_S_", h)]],
+      stringsAsFactors = FALSE
+    )
+  }))
+
+  assembled <- rbind(binary_lr, binary_xb, survival, oracle)
+  rownames(assembled) <- NULL
+  validate_predictions(assembled, evaluation_test, params)
+  assembled
+}
+
+validate_predictions <- function(predictions, evaluation_test, params) {
+  if (any(!is.finite(predictions$prob)) ||
+      any(predictions$prob < 0 | predictions$prob > 1)) {
+    stop("predicted probabilities outside [0, 1]", call. = FALSE)
+  }
+  test_keys <- paste(evaluation_test$scenario_id, evaluation_test$loan_id)
+  pred_keys <- paste(predictions$scenario_id, predictions$loan_id)
+  if (!all(pred_keys %in% test_keys)) {
+    stop("predictions contain loans outside the evaluation test split", call. = FALSE)
+  }
+  # Every applicable (scenario, model, variant, horizon) group must
+  # score the full shared test population for its scenario -- no
+  # per-model exclusion.
+  combos <- model_variant_combos()
+  expected <- expand.grid(
+    scenario_id = unique(evaluation_test$scenario_id),
+    combo_id = seq_len(nrow(combos)),
+    horizon = params$horizons,
+    stringsAsFactors = FALSE
+  )
+  expected$model <- combos$model[expected$combo_id]
+  expected$variant <- combos$variant[expected$combo_id]
+  count_key <- function(scenario_id, model, variant, horizon) {
+    paste(scenario_id, model, variant, horizon, sep = "|")
+  }
+  counts <- table(count_key(
+    predictions$scenario_id, predictions$model,
+    predictions$variant, predictions$horizon
+  ))
+  exp_keys <- count_key(expected$scenario_id, expected$model,
+                        expected$variant, expected$horizon)
+  exp_n <- table(evaluation_test$scenario_id)[expected$scenario_id]
+  vals <- counts[exp_keys]
+  if (anyNA(vals) || any(vals != exp_n)) {
+    bad <- expected[which(is.na(vals) | vals != exp_n)[1], ]
+    stop("group sizes do not match the full shared test population ",
+         "(first bad: scenario ", bad$scenario_id, " model ", bad$model,
+         " variant ", bad$variant, " horizon ", bad$horizon, ")",
+         call. = FALSE)
+  }
+  invisible(predictions)
+}
+
+make_eval_truth <- function(evaluation_test, horizons) {
+  do.call(rbind, lapply(horizons, function(h) {
+    data.frame(
+      scenario_id = evaluation_test$scenario_id,
+      loan_id = evaluation_test$loan_id,
+      horizon = h,
+      y = as.integer(
+        evaluation_test$event_status == "default" & evaluation_test$event_time <= h
+      ),
+      stringsAsFactors = FALSE
+    )
+  }))
+}
+
+ks_statistic <- function(y, score) {
+  pos <- y == 1L
+  n_pos <- sum(pos); n_neg <- sum(!pos)
+  if (n_pos == 0L || n_neg == 0L) return(NA_real_)
+  ord <- order(-score)
+  ys <- y[ord]; ss <- score[ord]
+  # Evaluate TPR-FPR at the end of each distinct-score group.
+  group_end <- which(c(ss[-length(ss)] != ss[-1], TRUE))
+  tpr <- cumsum(ys == 1L)[group_end] / n_pos
+  fpr <- cumsum(ys == 0L)[group_end] / n_neg
+  max(tpr - fpr)
+}
+
+brier_score <- function(y, prob) mean((prob - y)^2)
+
+# Paired AUC contrasts across scenario x horizon groups (the unit at
+# which models share identical ground truth), overall and by
+# nonlinearity level. Used by the results/conclusion reports.
+paired_auc_differences <- function(metrics, params) {
+  get_auc <- function(model, variant, scenario_id, horizon) {
+    vals <- metrics$auc[
+      metrics$model == model & metrics$variant == variant &
+        metrics$scenario_id == scenario_id & metrics$horizon == horizon]
+    if (length(vals) != 1L) stop("paired contrast lookup failed", call. = FALSE)
+    vals
+  }
+  contrasts <- list(
+    c("xgboost_binary", "code0", "coxph", "n/a",
+      "XGB binary (code0) - CoxPH"),
+    c("coxph", "n/a", "logistic_regression", "code0",
+      "CoxPH - LR (code0)"),
+    c("xgboost_survival", "n/a", "xgboost_binary", "code0",
+      "XGB survival - XGB binary (code0)"),
+    c("xgboost_survival", "n/a", "coxph", "n/a",
+      "XGB survival - CoxPH"),
+    c("xgboost_binary", "code0", "logistic_regression", "code0",
+      "XGB binary (code0) - LR (code0)")
+  )
+  pairs <- expand.grid(
+    scenario_id = unique(metrics$scenario_id),
+    horizon = params$horizons,
+    stringsAsFactors = FALSE
+  )
+  level_of <- metrics$nonlinearity_level[match(pairs$scenario_id, metrics$scenario_id)]
+  do.call(rbind, lapply(contrasts, function(ct) {
+    d <- mapply(
+      function(s, h) get_auc(ct[1], ct[2], s, h) - get_auc(ct[3], ct[4], s, h),
+      pairs$scenario_id, pairs$horizon
+    )
+    data.frame(
+      contrast = ct[5],
+      mean_diff = mean(d),
+      sd_diff = sd(d),
+      wins = sum(d > 0),
+      n_pairs = length(d),
+      diff_none = mean(d[level_of == "none"]),
+      diff_moderate = mean(d[level_of == "moderate"]),
+      diff_strong = mean(d[level_of == "strong"]),
+      stringsAsFactors = FALSE
+    )
+  }))
+}
+
+# Metrics restricted to a subset of origination months (e.g. the late,
+# unseasoned test vintages), per scenario -- the same shared-population
+# machinery as compute_metrics() on the filtered evaluation test split.
+compute_subset_metrics <- function(predictions, evaluation_test, scenario_grid,
+                                   params, months, horizons) {
+  ev_sub <- evaluation_test[evaluation_test$origination_month %in% months, ]
+  keys <- paste(ev_sub$scenario_id, ev_sub$loan_id)
+  pred_sub <- predictions[
+    predictions$horizon %in% horizons &
+      paste(predictions$scenario_id, predictions$loan_id) %in% keys, ]
+  params_sub <- params
+  params_sub$horizons <- horizons
+  compute_metrics(pred_sub, ev_sub, scenario_grid, params_sub)
+}
+
+compute_metrics <- function(predictions, evaluation_test, scenario_grid, params) {
+  truth <- make_eval_truth(evaluation_test, params$horizons)
+  scored <- merge(
+    predictions, truth,
+    by = c("scenario_id", "loan_id", "horizon"), sort = FALSE
+  )
+  if (nrow(scored) != nrow(predictions) || anyNA(scored$y)) {
+    stop("prediction/truth merge mismatch: every prediction needs a ",
+         "Month-84 ground-truth row", call. = FALSE)
+  }
+
+  combos <- model_variant_combos()
+  expected <- expand.grid(
+    scenario_id = scenario_grid$scenario_id,
+    combo_id = seq_len(nrow(combos)),
+    horizon = params$horizons,
+    stringsAsFactors = FALSE
+  )
+
+  rows <- lapply(seq_len(nrow(expected)), function(i) {
+    combo <- combos[expected$combo_id[i], ]
+    s <- scored[
+      scored$scenario_id == expected$scenario_id[i] &
+        scored$model == combo$model &
+        scored$variant == combo$variant &
+        scored$horizon == expected$horizon[i], ]
+    if (nrow(s) == 0L) {
+      stop("no predictions for scenario ", expected$scenario_id[i],
+           " model ", combo$model, " variant ", combo$variant,
+           " horizon ", expected$horizon[i], call. = FALSE)
+    }
+    data.frame(
+      scenario_id = expected$scenario_id[i],
+      censoring_rate = scenario_grid$censoring_rate[
+        scenario_grid$scenario_id == expected$scenario_id[i]],
+      nonlinearity_level = scenario_grid$nonlinearity_level[
+        scenario_grid$scenario_id == expected$scenario_id[i]],
+      model = combo$model,
+      variant = combo$variant,
+      horizon = expected$horizon[i],
+      n = nrow(s),
+      prevalence = mean(s$y),
+      auc = auc_rank(s$y, s$prob),
+      ks = ks_statistic(s$y, s$prob),
+      brier = brier_score(s$y, s$prob),
+      stringsAsFactors = FALSE
+    )
+  })
+  out <- do.call(rbind, rows)
+  out$model <- factor(out$model, levels = MODEL_ORDER)
+  out <- out[order(out$scenario_id, out$model, out$horizon, out$variant), ]
+  out$model <- as.character(out$model)
+  rownames(out) <- NULL
+  out
 }
