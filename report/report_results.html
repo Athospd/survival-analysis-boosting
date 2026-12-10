@@ -171,7 +171,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.816</td>
 <td style="text-align: right;">0.813</td>
 <td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">0.813</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -183,30 +183,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.811</td>
 <td style="text-align: right;">0.822</td>
-<td style="text-align: right;">0.829</td>
+<td style="text-align: right;">0.828</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.811</td>
 <td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.821</td>
+<td style="text-align: right;">0.820</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.815</td>
-<td style="text-align: right;">0.813</td>
+<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.814</td>
 <td style="text-align: right;">0.815</td>
-<td style="text-align: right;">0.816</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
-<td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.823</td>
-<td style="text-align: right;">0.831</td>
+<td style="text-align: right;">0.815</td>
+<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.830</td>
 </tr>
 </tbody>
 </table>
@@ -253,9 +253,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.064</td>
-<td style="text-align: right;">0.102</td>
-<td style="text-align: right;">0.160</td>
-<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">0.103</td>
+<td style="text-align: right;">0.163</td>
+<td style="text-align: right;">0.223</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -268,22 +268,22 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">0.062</td>
 <td style="text-align: right;">0.095</td>
-<td style="text-align: right;">0.121</td>
-<td style="text-align: right;">0.129</td>
+<td style="text-align: right;">0.122</td>
+<td style="text-align: right;">0.130</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">0.063</td>
 <td style="text-align: right;">0.099</td>
-<td style="text-align: right;">0.156</td>
-<td style="text-align: right;">0.212</td>
+<td style="text-align: right;">0.160</td>
+<td style="text-align: right;">0.217</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.062</td>
 <td style="text-align: right;">0.096</td>
 <td style="text-align: right;">0.132</td>
-<td style="text-align: right;">0.159</td>
+<td style="text-align: right;">0.160</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
@@ -296,7 +296,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-<p>Reading guide: rankings (AUC) are tightly bunched — every fitted model sits within ~0.005 AUC of the oracle at most horizons. Brier separates the label-construction variants far more than the algorithms: the <code>exclude</code> binary models are badly calibrated on the shared population (they were trained on a selected subsample), while <code>code0</code> binary models — whose training labels match the ground-truth coding (prepaid-before-h coded 0) — lead on Brier. Survival probabilities are <em>net</em> risks (competing prepayment/maturity ignored), so their Brier scores carry a structural penalty under this crude-incidence coding, most visible at h=36.</p>
+<p>Reading guide: rankings (AUC) are tightly bunched — every fitted model sits within ~0.005 AUC of the oracle at most horizons. Raw Brier separates the label-construction variants far more than the algorithms, but that gap is mostly a <strong>base-rate artefact</strong> (issue #5): <code>exclude</code> training drops ambiguous non-defaults, inflating its training prevalence (at h=36 it targets ~0.42-0.47 mean prediction vs 0.245 test prevalence), while <code>code0</code> slightly <em>under</em>states it (0.216 vs 0.245). Intercept-only recalibration to test prevalence removes most of the raw Brier gap (see Calibration section below) — it is not evidence of covariate selection bias, because in this DGP prepayment is covariate-independent so dropping ambiguous rows changes the prior, not the conditional risk. Survival <em>net-risk</em> probabilities carry a separate structural Brier penalty under this crude-incidence coding, most visible at h=36; the crude-CIF variants below remove that penalty by construction.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(auc_h, <span class="fu">aes</span>(horizon, auc, <span class="at">colour =</span> combo)) <span class="sc">+</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
@@ -337,32 +337,32 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8149</td>
-<td style="text-align: right;">0.1147</td>
+<td style="text-align: right;">0.8148</td>
+<td style="text-align: right;">0.1148</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8216</td>
+<td style="text-align: right;">0.8215</td>
 <td style="text-align: right;">0.1105</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8136</td>
-<td style="text-align: right;">0.1137</td>
+<td style="text-align: right;">0.8134</td>
+<td style="text-align: right;">0.1139</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8226</td>
+<td style="text-align: right;">0.8223</td>
 <td style="text-align: right;">0.1083</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8226</td>
-<td style="text-align: right;">0.1129</td>
+<td style="text-align: right;">0.8225</td>
+<td style="text-align: right;">0.1130</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
@@ -373,37 +373,37 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8219</td>
-<td style="text-align: right;">0.1115</td>
+<td style="text-align: right;">0.8213</td>
+<td style="text-align: right;">0.1117</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8271</td>
-<td style="text-align: right;">0.1039</td>
+<td style="text-align: right;">0.8269</td>
+<td style="text-align: right;">0.1038</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.8109</td>
-<td style="text-align: right;">0.1116</td>
+<td style="text-align: right;">0.1114</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.8130</td>
-<td style="text-align: right;">0.0932</td>
+<td style="text-align: right;">0.0931</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8083</td>
-<td style="text-align: right;">0.1114</td>
+<td style="text-align: right;">0.8078</td>
+<td style="text-align: right;">0.1112</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8116</td>
+<td style="text-align: right;">0.8110</td>
 <td style="text-align: right;">0.0920</td>
 </tr>
 </tbody>
@@ -427,68 +427,68 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8255</td>
-<td style="text-align: right;">0.1523</td>
+<td style="text-align: right;">0.8252</td>
+<td style="text-align: right;">0.1527</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8435</td>
+<td style="text-align: right;">0.8433</td>
 <td style="text-align: right;">0.1392</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8302</td>
+<td style="text-align: right;">0.8300</td>
 <td style="text-align: right;">0.1499</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8218</td>
-<td style="text-align: right;">0.1547</td>
+<td style="text-align: right;">0.8217</td>
+<td style="text-align: right;">0.1552</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8458</td>
+<td style="text-align: right;">0.8455</td>
 <td style="text-align: right;">0.1374</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8245</td>
-<td style="text-align: right;">0.1544</td>
+<td style="text-align: right;">0.8243</td>
+<td style="text-align: right;">0.1545</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8350</td>
+<td style="text-align: right;">0.8349</td>
 <td style="text-align: right;">0.1333</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8290</td>
+<td style="text-align: right;">0.8289</td>
 <td style="text-align: right;">0.1538</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8221</td>
-<td style="text-align: right;">0.1551</td>
+<td style="text-align: right;">0.8208</td>
+<td style="text-align: right;">0.1560</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8357</td>
+<td style="text-align: right;">0.8355</td>
 <td style="text-align: right;">0.1320</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8070</td>
-<td style="text-align: right;">0.1655</td>
+<td style="text-align: right;">0.8069</td>
+<td style="text-align: right;">0.1647</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
@@ -499,26 +499,26 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8108</td>
+<td style="text-align: right;">0.8107</td>
 <td style="text-align: right;">0.1648</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8032</td>
-<td style="text-align: right;">0.1682</td>
+<td style="text-align: right;">0.8025</td>
+<td style="text-align: right;">0.1676</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.8109</td>
+<td style="text-align: right;">0.8102</td>
 <td style="text-align: right;">0.1126</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>Pooled, crude variants lead on both metrics (AUC 0.8204/0.8204 vs net 0.8161/0.8146; Brier 0.1031/0.1014 vs 0.1131/0.1122 — now at code0 binary level and ahead of the net-risk oracle). The Brier gain grows with censoring rate (at h=36, 60% censoring: 0.113 crude vs 0.166-0.168 net), as theory predicts: the more loans exit by prepayment, the more net-risk probabilities overshoot crude incidence. Mean CIFs track observed crude default incidence closely at every horizon (within ~0.01 at both censoring extremes in checks).</p>
+<p>Pooled, crude variants lead on both metrics (AUC 0.8204/0.8201 vs net 0.8161/0.8142; Brier 0.1031/0.1014 vs 0.1131/0.1122 — now at code0 binary level and ahead of the net-risk oracle). The Brier gain grows with censoring rate (see h=36 table above), as theory predicts: the more loans exit by prepayment, the more net-risk probabilities overshoot crude incidence. Mean CIFs track observed crude default incidence closely at every horizon.</p>
 </section>
 <section id="summary-across-horizons-and-the-scenario-grid" class="level2">
 <h2 class="anchored" data-anchor-id="summary-across-horizons-and-the-scenario-grid">Summary across horizons and the scenario grid</h2>
@@ -541,13 +541,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.485</td>
+<td style="text-align: right;">0.484</td>
 <td style="text-align: right;">0.113</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.492</td>
+<td style="text-align: right;">0.491</td>
 <td style="text-align: right;">0.103</td>
 </tr>
 <tr class="odd">
@@ -560,7 +560,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.815</td>
 <td style="text-align: right;">0.482</td>
-<td style="text-align: right;">0.136</td>
+<td style="text-align: right;">0.138</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -577,19 +577,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.486</td>
-<td style="text-align: right;">0.132</td>
+<td style="text-align: right;">0.485</td>
+<td style="text-align: right;">0.135</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival</td>
-<td style="text-align: right;">0.815</td>
-<td style="text-align: right;">0.484</td>
+<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">0.483</td>
 <td style="text-align: right;">0.112</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.820</td>
-<td style="text-align: right;">0.492</td>
+<td style="text-align: right;">0.491</td>
 <td style="text-align: right;">0.101</td>
 </tr>
 </tbody>
@@ -641,7 +641,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.818</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -651,22 +651,22 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.821</td>
+<td style="text-align: right;">0.820</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.821</td>
+<td style="text-align: right;">0.820</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">0.813</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.823</td>
+<td style="text-align: right;">0.822</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph</td>
@@ -696,17 +696,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.826</td>
+<td style="text-align: right;">0.825</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.824</td>
+<td style="text-align: right;">0.823</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.821</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
@@ -756,7 +756,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.811</td>
 </tr>
 </tbody>
 </table>
@@ -799,18 +799,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">XGB binary (code0) - CoxPH</td>
-<td style="text-align: right;">0.0028</td>
-<td style="text-align: right;">0.0074</td>
+<td style="text-align: right;">0.0025</td>
+<td style="text-align: right;">0.0073</td>
 <td style="text-align: right;">22</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">-0.0002</td>
-<td style="text-align: right;">0.0019</td>
-<td style="text-align: right;">0.0068</td>
+<td style="text-align: right;">-0.0007</td>
+<td style="text-align: right;">0.0016</td>
+<td style="text-align: right;">0.0067</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">CoxPH - LR (code0)</td>
 <td style="text-align: right;">-0.0026</td>
-<td style="text-align: right;">0.0041</td>
+<td style="text-align: right;">0.0040</td>
 <td style="text-align: right;">14</td>
 <td style="text-align: right;">36</td>
 <td style="text-align: right;">-0.0026</td>
@@ -819,39 +819,39 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival - XGB binary (code0)</td>
-<td style="text-align: right;">-0.0043</td>
-<td style="text-align: right;">0.0075</td>
-<td style="text-align: right;">16</td>
+<td style="text-align: right;">-0.0045</td>
+<td style="text-align: right;">0.0074</td>
+<td style="text-align: right;">15</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">-0.0051</td>
-<td style="text-align: right;">-0.0044</td>
-<td style="text-align: right;">-0.0035</td>
+<td style="text-align: right;">-0.0048</td>
+<td style="text-align: right;">-0.0046</td>
+<td style="text-align: right;">-0.0040</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">XGB survival - CoxPH</td>
-<td style="text-align: right;">-0.0015</td>
-<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">-0.0019</td>
+<td style="text-align: right;">0.0040</td>
 <td style="text-align: right;">14</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">-0.0054</td>
-<td style="text-align: right;">-0.0025</td>
-<td style="text-align: right;">0.0033</td>
+<td style="text-align: right;">-0.0055</td>
+<td style="text-align: right;">-0.0030</td>
+<td style="text-align: right;">0.0027</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB binary (code0) - LR (code0)</td>
-<td style="text-align: right;">0.0003</td>
-<td style="text-align: right;">0.0045</td>
-<td style="text-align: right;">19</td>
+<td style="text-align: right;">0.0000</td>
+<td style="text-align: right;">0.0046</td>
+<td style="text-align: right;">20</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">-0.0028</td>
-<td style="text-align: right;">-0.0007</td>
-<td style="text-align: right;">0.0043</td>
+<td style="text-align: right;">-0.0034</td>
+<td style="text-align: right;">-0.0009</td>
+<td style="text-align: right;">0.0042</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">CoxPH crude (CIF) - CoxPH net</td>
-<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">0.0043</td>
 <td style="text-align: right;">0.0057</td>
-<td style="text-align: right;">31</td>
+<td style="text-align: right;">29</td>
 <td style="text-align: right;">36</td>
 <td style="text-align: right;">0.0046</td>
 <td style="text-align: right;">0.0046</td>
@@ -859,13 +859,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival crude (CIF) - XGB survival net</td>
-<td style="text-align: right;">0.0058</td>
-<td style="text-align: right;">0.0075</td>
-<td style="text-align: right;">31</td>
+<td style="text-align: right;">0.0059</td>
+<td style="text-align: right;">0.0076</td>
+<td style="text-align: right;">30</td>
 <td style="text-align: right;">36</td>
 <td style="text-align: right;">0.0064</td>
-<td style="text-align: right;">0.0065</td>
-<td style="text-align: right;">0.0046</td>
+<td style="text-align: right;">0.0066</td>
+<td style="text-align: right;">0.0048</td>
 </tr>
 </tbody>
 </table>
@@ -881,36 +881,42 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">auc_code0_minus_exclude =</span> <span class="fu">mean</span>(sub<span class="sc">$</span>auc[sub<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"code0"</span>]) <span class="sc">-</span></span>
 <span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mean</span>(sub<span class="sc">$</span>auc[sub<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"exclude"</span>]),</span>
 <span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">brier_code0_minus_exclude =</span> <span class="fu">mean</span>(sub<span class="sc">$</span>brier[sub<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"code0"</span>]) <span class="sc">-</span></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mean</span>(sub<span class="sc">$</span>brier[sub<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"exclude"</span>])</span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>}))</span>
-<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(variant_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
-<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Label-construction variant effect (code0 minus exclude)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mean</span>(sub<span class="sc">$</span>brier[sub<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"exclude"</span>]),</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">brier_recal_code0_minus_exclude =</span> <span class="fu">mean</span>(sub<span class="sc">$</span>brier_recal[sub<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"code0"</span>]) <span class="sc">-</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mean</span>(sub<span class="sc">$</span>brier_recal[sub<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"exclude"</span>])</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(variant_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Label-construction variant effect (code0 minus exclude)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Label-construction variant effect (code0 minus exclude)</caption>
 <colgroup>
-<col style="width: 28%">
-<col style="width: 34%">
-<col style="width: 37%">
+<col style="width: 19%">
+<col style="width: 23%">
+<col style="width: 25%">
+<col style="width: 31%">
 </colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">model</th>
 <th style="text-align: right;">auc_code0_minus_exclude</th>
 <th style="text-align: right;">brier_code0_minus_exclude</th>
+<th style="text-align: right;">brier_recal_code0_minus_exclude</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression</td>
-<td style="text-align: right;">0.0039</td>
-<td style="text-align: right;">-0.0320</td>
+<td style="text-align: right;">0.0041</td>
+<td style="text-align: right;">-0.0340</td>
+<td style="text-align: right;">-0.0032</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary</td>
 <td style="text-align: right;">0.0026</td>
-<td style="text-align: right;">-0.0303</td>
+<td style="text-align: right;">-0.0323</td>
+<td style="text-align: right;">-0.0015</td>
 </tr>
 </tbody>
 </table>
@@ -918,10 +924,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>Key readings:</p>
 <ul>
-<li><strong>Algorithm within binary framing</strong> (XGB binary − LR, code0): +0.0003 overall, but monotone in nonlinearity (−0.0028 / −0.0007 / +0.0043) — boosting’s edge appears only where the DGP is actually non-linear, as designed, and is larger under the strengthened interaction than in the original DGP (+0.0028 at strong previously).</li>
-<li><strong>Framing within XGBoost</strong> (survival:cox − binary code0): −0.0043 — net-risk survival framing does <em>not</em> improve ranking here.</li>
+<li><strong>Algorithm within binary framing</strong> (XGB binary − LR, code0): −0.0000 overall, but monotone in nonlinearity (−0.0034 / −0.0009 / +0.0042) — boosting’s edge appears only where the DGP is actually non-linear, as designed.</li>
+<li><strong>Framing within XGBoost</strong> (survival:cox − binary code0): −0.0045 — net-risk survival framing does <em>not</em> improve ranking here.</li>
 <li><strong>Framing for the linear pair</strong> (CoxPH − LR code0): −0.0026.</li>
-<li><strong>Headline contrast</strong> (XGB binary code0 − CoxPH): +0.0028 (SD 0.0074, 22/36 wins) — a coin flip dressed as a small mean edge.</li>
+<li><strong>Headline contrast</strong> (XGB binary code0 − CoxPH): +0.0025 (SD 0.0073, 22/36 wins) — a coin flip dressed as a small mean edge.</li>
 </ul>
 </section>
 <section id="paired-confidence-intervals" class="level2">
@@ -965,127 +971,385 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">CoxPH - LR (code0)</td>
 <td style="text-align: right;">9</td>
 <td style="text-align: right;">-0.0026</td>
-<td style="text-align: right;">-0.0037</td>
-<td style="text-align: right;">-0.0014</td>
-<td style="text-align: right;">0.0090</td>
-<td style="text-align: right;">0.0035</td>
-<td style="text-align: right;">0.0145</td>
+<td style="text-align: right;">-0.0036</td>
+<td style="text-align: right;">-0.0015</td>
+<td style="text-align: right;">0.0088</td>
+<td style="text-align: right;">0.0034</td>
+<td style="text-align: right;">0.0143</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">CoxPH crude - CoxPH net</td>
 <td style="text-align: left;">CoxPH crude - CoxPH net</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">0.0043</td>
 <td style="text-align: right;">0.0026</td>
 <td style="text-align: right;">0.0059</td>
 <td style="text-align: right;">-0.0099</td>
-<td style="text-align: right;">-0.0150</td>
-<td style="text-align: right;">-0.0048</td>
+<td style="text-align: right;">-0.0149</td>
+<td style="text-align: right;">-0.0049</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">LR code0 - LR exclude</td>
 <td style="text-align: left;">LR code0 - LR exclude</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0039</td>
-<td style="text-align: right;">0.0010</td>
-<td style="text-align: right;">0.0068</td>
-<td style="text-align: right;">-0.0320</td>
-<td style="text-align: right;">-0.0533</td>
-<td style="text-align: right;">-0.0107</td>
+<td style="text-align: right;">0.0041</td>
+<td style="text-align: right;">0.0011</td>
+<td style="text-align: right;">0.0071</td>
+<td style="text-align: right;">-0.0340</td>
+<td style="text-align: right;">-0.0560</td>
+<td style="text-align: right;">-0.0120</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">XGB binary (code0) - CoxPH</td>
 <td style="text-align: left;">XGB binary (code0) - CoxPH</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0028</td>
-<td style="text-align: right;">-0.0005</td>
-<td style="text-align: right;">0.0062</td>
-<td style="text-align: right;">-0.0110</td>
-<td style="text-align: right;">-0.0165</td>
-<td style="text-align: right;">-0.0054</td>
+<td style="text-align: right;">0.0025</td>
+<td style="text-align: right;">-0.0008</td>
+<td style="text-align: right;">0.0059</td>
+<td style="text-align: right;">-0.0107</td>
+<td style="text-align: right;">-0.0163</td>
+<td style="text-align: right;">-0.0050</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB binary (code0) - LR (code0)</td>
 <td style="text-align: left;">XGB binary (code0) - LR (code0)</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0003</td>
-<td style="text-align: right;">-0.0025</td>
-<td style="text-align: right;">0.0030</td>
-<td style="text-align: right;">-0.0019</td>
-<td style="text-align: right;">-0.0040</td>
-<td style="text-align: right;">0.0001</td>
+<td style="text-align: right;">0.0000</td>
+<td style="text-align: right;">-0.0029</td>
+<td style="text-align: right;">0.0029</td>
+<td style="text-align: right;">-0.0018</td>
+<td style="text-align: right;">-0.0038</td>
+<td style="text-align: right;">0.0002</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">XGB binary code0 - XGB binary exclude</td>
 <td style="text-align: left;">XGB binary code0 - XGB binary exclude</td>
 <td style="text-align: right;">9</td>
 <td style="text-align: right;">0.0026</td>
-<td style="text-align: right;">0.0006</td>
-<td style="text-align: right;">0.0045</td>
-<td style="text-align: right;">-0.0303</td>
-<td style="text-align: right;">-0.0509</td>
-<td style="text-align: right;">-0.0097</td>
+<td style="text-align: right;">0.0005</td>
+<td style="text-align: right;">0.0046</td>
+<td style="text-align: right;">-0.0323</td>
+<td style="text-align: right;">-0.0538</td>
+<td style="text-align: right;">-0.0108</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival - CoxPH</td>
 <td style="text-align: left;">XGB survival - CoxPH</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">-0.0015</td>
-<td style="text-align: right;">-0.0047</td>
-<td style="text-align: right;">0.0016</td>
-<td style="text-align: right;">-0.0009</td>
-<td style="text-align: right;">-0.0034</td>
-<td style="text-align: right;">0.0017</td>
+<td style="text-align: right;">-0.0019</td>
+<td style="text-align: right;">-0.0049</td>
+<td style="text-align: right;">0.0010</td>
+<td style="text-align: right;">-0.0008</td>
+<td style="text-align: right;">-0.0033</td>
+<td style="text-align: right;">0.0018</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">XGB survival - XGB binary (code0)</td>
 <td style="text-align: left;">XGB survival - XGB binary (code0)</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">-0.0043</td>
-<td style="text-align: right;">-0.0063</td>
-<td style="text-align: right;">-0.0024</td>
-<td style="text-align: right;">0.0101</td>
-<td style="text-align: right;">0.0048</td>
-<td style="text-align: right;">0.0154</td>
+<td style="text-align: right;">-0.0045</td>
+<td style="text-align: right;">-0.0060</td>
+<td style="text-align: right;">-0.0030</td>
+<td style="text-align: right;">0.0099</td>
+<td style="text-align: right;">0.0046</td>
+<td style="text-align: right;">0.0152</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival crude - XGB survival net</td>
 <td style="text-align: left;">XGB survival crude - XGB survival net</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0058</td>
-<td style="text-align: right;">0.0037</td>
-<td style="text-align: right;">0.0079</td>
-<td style="text-align: right;">-0.0108</td>
+<td style="text-align: right;">0.0059</td>
+<td style="text-align: right;">0.0038</td>
+<td style="text-align: right;">0.0080</td>
+<td style="text-align: right;">-0.0109</td>
 <td style="text-align: right;">-0.0158</td>
-<td style="text-align: right;">-0.0058</td>
+<td style="text-align: right;">-0.0060</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>At scenario level: crude-minus-net excludes zero for both survival pairs on both metrics (AUC +0.0042 [+0.0026, +0.0059] and +0.0058 [+0.0037, +0.0079]; Brier −0.0106/−0.0108 with intervals excluding zero); net framing contrasts are significantly negative (CoxPH−LR AUC −0.0030 [−0.0037, −0.0014]; XGB-survival−XGB-binary −0.0043 [−0.0063, −0.0024]); the headline XGB-binary−CoxPH contrast is +0.0028 [−0.0005, +0.0062] — its interval now <em>includes</em> zero at scenario level, as does the within-binary algorithm contrast (XGB−LR: [−0.0025, +0.0030]). Variant (code0−exclude) Brier effects exclude zero by a wide margin.</p>
+<p>At scenario level: crude-minus-net excludes zero for both survival pairs on both metrics (AUC +0.0043 [+0.0026, +0.0059] and +0.0059 [+0.0038, +0.0080]; Brier −0.0099/−0.0109 with intervals excluding zero); net framing contrasts are significantly negative (CoxPH−LR AUC −0.0026 [−0.0036, −0.0015]; XGB-survival−XGB-binary −0.0045 [−0.0060, −0.0030]); the headline XGB-binary−CoxPH contrast is +0.0025 [−0.0008, +0.0059] — its interval <em>includes</em> zero at scenario level, as does the within-binary algorithm contrast (XGB−LR: [−0.0029, +0.0029]). Variant (code0−exclude) raw-Brier effects exclude zero by a wide margin, but see the calibration section: most of that gap is an intercept/base-rate artefact.</p>
+</section>
+<section id="calibration-and-the-label-construction-artefact" class="level2">
+<h2 class="anchored" data-anchor-id="calibration-and-the-label-construction-artefact">Calibration and the label-construction artefact</h2>
+<p><code>metrics_table</code> now carries <code>mean_pred</code>, <code>log_loss</code>, <code>null_brier</code> (intercept-only Brier at test prevalence), calibration intercept/ slope (logistic recalibration <code>y ~ logit(p)</code>), and <code>brier_recal</code> (Brier after an intercept-only shift matching test prevalence — a diagnostic that removes the base-rate component; it uses test labels, so it bounds deployable recalibration gains):</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>bin_cal <span class="ot">&lt;-</span> metrics[metrics<span class="sc">$</span>model <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"logistic_regression"</span>, <span class="st">"xgboost_binary"</span>), ]</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>cal_tbl <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cbind</span>(mean_pred, prevalence, brier, brier_recal, null_brier, log_loss,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        calib_intercept, calib_slope) <span class="sc">~</span> model <span class="sc">+</span> variant <span class="sc">+</span> horizon,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> bin_cal, mean</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(cal_tbl, <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Binary-model calibration by variant x horizon (scenario-averaged)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Binary-model calibration by variant x horizon (scenario-averaged)</caption>
+<colgroup>
+<col style="width: 16%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 8%">
+<col style="width: 8%">
+<col style="width: 4%">
+<col style="width: 9%">
+<col style="width: 8%">
+<col style="width: 7%">
+<col style="width: 13%">
+<col style="width: 9%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">model</th>
+<th style="text-align: left;">variant</th>
+<th style="text-align: right;">horizon</th>
+<th style="text-align: right;">mean_pred</th>
+<th style="text-align: right;">prevalence</th>
+<th style="text-align: right;">brier</th>
+<th style="text-align: right;">brier_recal</th>
+<th style="text-align: right;">null_brier</th>
+<th style="text-align: right;">log_loss</th>
+<th style="text-align: right;">calib_intercept</th>
+<th style="text-align: right;">calib_slope</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0.088</td>
+<td style="text-align: right;">0.088</td>
+<td style="text-align: right;">0.064</td>
+<td style="text-align: right;">0.064</td>
+<td style="text-align: right;">0.080</td>
+<td style="text-align: right;">0.230</td>
+<td style="text-align: right;">0.035</td>
+<td style="text-align: right;">1.017</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0.088</td>
+<td style="text-align: right;">0.088</td>
+<td style="text-align: right;">0.062</td>
+<td style="text-align: right;">0.062</td>
+<td style="text-align: right;">0.080</td>
+<td style="text-align: right;">0.227</td>
+<td style="text-align: right;">0.113</td>
+<td style="text-align: right;">1.061</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0.100</td>
+<td style="text-align: right;">0.088</td>
+<td style="text-align: right;">0.064</td>
+<td style="text-align: right;">0.064</td>
+<td style="text-align: right;">0.080</td>
+<td style="text-align: right;">0.232</td>
+<td style="text-align: right;">-0.164</td>
+<td style="text-align: right;">1.004</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0.100</td>
+<td style="text-align: right;">0.088</td>
+<td style="text-align: right;">0.063</td>
+<td style="text-align: right;">0.062</td>
+<td style="text-align: right;">0.080</td>
+<td style="text-align: right;">0.228</td>
+<td style="text-align: right;">-0.139</td>
+<td style="text-align: right;">1.023</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.150</td>
+<td style="text-align: right;">0.151</td>
+<td style="text-align: right;">0.098</td>
+<td style="text-align: right;">0.098</td>
+<td style="text-align: right;">0.128</td>
+<td style="text-align: right;">0.327</td>
+<td style="text-align: right;">0.029</td>
+<td style="text-align: right;">1.013</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.150</td>
+<td style="text-align: right;">0.151</td>
+<td style="text-align: right;">0.095</td>
+<td style="text-align: right;">0.095</td>
+<td style="text-align: right;">0.128</td>
+<td style="text-align: right;">0.322</td>
+<td style="text-align: right;">0.085</td>
+<td style="text-align: right;">1.052</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.197</td>
+<td style="text-align: right;">0.151</td>
+<td style="text-align: right;">0.103</td>
+<td style="text-align: right;">0.098</td>
+<td style="text-align: right;">0.128</td>
+<td style="text-align: right;">0.340</td>
+<td style="text-align: right;">-0.449</td>
+<td style="text-align: right;">0.973</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.196</td>
+<td style="text-align: right;">0.151</td>
+<td style="text-align: right;">0.099</td>
+<td style="text-align: right;">0.095</td>
+<td style="text-align: right;">0.128</td>
+<td style="text-align: right;">0.334</td>
+<td style="text-align: right;">-0.409</td>
+<td style="text-align: right;">1.010</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.203</td>
+<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">0.124</td>
+<td style="text-align: right;">0.124</td>
+<td style="text-align: right;">0.169</td>
+<td style="text-align: right;">0.396</td>
+<td style="text-align: right;">0.167</td>
+<td style="text-align: right;">1.047</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.204</td>
+<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">0.122</td>
+<td style="text-align: right;">0.121</td>
+<td style="text-align: right;">0.169</td>
+<td style="text-align: right;">0.390</td>
+<td style="text-align: right;">0.221</td>
+<td style="text-align: right;">1.092</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.361</td>
+<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">0.163</td>
+<td style="text-align: right;">0.126</td>
+<td style="text-align: right;">0.169</td>
+<td style="text-align: right;">0.492</td>
+<td style="text-align: right;">-1.028</td>
+<td style="text-align: right;">0.847</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.365</td>
+<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">0.160</td>
+<td style="text-align: right;">0.122</td>
+<td style="text-align: right;">0.169</td>
+<td style="text-align: right;">0.487</td>
+<td style="text-align: right;">-1.044</td>
+<td style="text-align: right;">0.892</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.216</td>
+<td style="text-align: right;">0.245</td>
+<td style="text-align: right;">0.131</td>
+<td style="text-align: right;">0.130</td>
+<td style="text-align: right;">0.183</td>
+<td style="text-align: right;">0.414</td>
+<td style="text-align: right;">0.301</td>
+<td style="text-align: right;">1.076</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">code0</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.216</td>
+<td style="text-align: right;">0.245</td>
+<td style="text-align: right;">0.130</td>
+<td style="text-align: right;">0.128</td>
+<td style="text-align: right;">0.183</td>
+<td style="text-align: right;">0.410</td>
+<td style="text-align: right;">0.358</td>
+<td style="text-align: right;">1.123</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic_regression</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.468</td>
+<td style="text-align: right;">0.245</td>
+<td style="text-align: right;">0.223</td>
+<td style="text-align: right;">0.141</td>
+<td style="text-align: right;">0.183</td>
+<td style="text-align: right;">0.698</td>
+<td style="text-align: right;">-1.404</td>
+<td style="text-align: right;">0.630</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">xgboost_binary</td>
+<td style="text-align: left;">exclude</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.468</td>
+<td style="text-align: right;">0.245</td>
+<td style="text-align: right;">0.217</td>
+<td style="text-align: right;">0.134</td>
+<td style="text-align: right;">0.183</td>
+<td style="text-align: right;">0.658</td>
+<td style="text-align: right;">-1.430</td>
+<td style="text-align: right;">0.715</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The raw Brier gap between variants is overwhelmingly an intercept (base-rate) artefact, not covariate selection: prepayment is covariate-independent in this DGP, so dropping ambiguous rows shifts the training prior (exclude h=36 mean prediction 0.468 vs prevalence 0.245; calibration intercept ≈ −1.4). Intercept recalibration collapses the pooled Brier gap from ~0.030–0.034 to ~0.002–0.003 (see variant table above), and raw exclude Brier at h=36 (0.217–0.223) is worse than the intercept-only null (0.183) — a scoring-convention failure, not a discrimination failure (the AUC variant gap is only ~0.003–0.004 pooled). <code>code0</code> is also not calibrated in the large at h=36 (mean prediction 0.216 vs prevalence 0.245): matching the ground-truth <em>coding rule</em> does not match the <em>rate</em>, because training-view prevalence differs from test prevalence under censoring. Brier rankings in this report should therefore be read from <code>brier_recal</code> (report both), and the earlier “selection bias is the big lever” framing is withdrawn in favour of this base-rate explanation.</p>
 </section>
 <section id="unseasoned-vintage-slice" class="level2">
 <h2 class="anchored" data-anchor-id="unseasoned-vintage-slice">Unseasoned-vintage slice</h2>
 <p>Test loans originated in months 37–48 have only 0–11 months of follow-up when the model is trained/scored at Month 48. Splitting the test cohort into early (37–42) and late/unseasoned (43–48) vintages and re-scoring the same predictions on each slice (scenario-averaged):</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>preds <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(all_predictions)</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>ev_test <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(evaluation_test_all)</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(scenario_grid)</span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>slice_means <span class="ot">&lt;-</span> <span class="cf">function</span>(months, label) {</span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  sm <span class="ot">&lt;-</span> <span class="fu">compute_subset_metrics</span>(preds, ev_test, grid, params,</span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>                               <span class="at">months =</span> months, <span class="at">horizons =</span> <span class="fu">c</span>(<span class="dv">12</span>L, <span class="dv">36</span>L))</span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  sm<span class="sc">$</span>combo <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(sm<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"n/a"</span>, sm<span class="sc">$</span>model,</span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>                     <span class="fu">paste</span>(sm<span class="sc">$</span>model, sm<span class="sc">$</span>variant, <span class="at">sep =</span> <span class="st">" | "</span>))</span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  sm<span class="sc">$</span>slice <span class="ot">&lt;-</span> label</span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  sm</span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>slices <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">slice_means</span>(<span class="dv">37</span><span class="sc">:</span><span class="dv">42</span>, <span class="st">"early test (37-42)"</span>),</span>
-<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>                <span class="fu">slice_means</span>(<span class="dv">43</span><span class="sc">:</span><span class="dv">48</span>, <span class="st">"late/unseasoned test (43-48)"</span>))</span>
-<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>slice_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, brier) <span class="sc">~</span> slice <span class="sc">+</span> combo <span class="sc">+</span> horizon, <span class="at">data =</span> slices, mean)</span>
-<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(slice_tab[slice_tab<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">12</span>, ], <span class="at">digits =</span> <span class="dv">3</span>,</span>
-<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Unseasoned slice at h=12 (scenario-averaged)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>preds <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(all_predictions)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>ev_test <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(evaluation_test_all)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(scenario_grid)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>slice_means <span class="ot">&lt;-</span> <span class="cf">function</span>(months, label) {</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  sm <span class="ot">&lt;-</span> <span class="fu">compute_subset_metrics</span>(preds, ev_test, grid, params,</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>                               <span class="at">months =</span> months, <span class="at">horizons =</span> <span class="fu">c</span>(<span class="dv">12</span>L, <span class="dv">36</span>L))</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  sm<span class="sc">$</span>combo <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(sm<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"n/a"</span>, sm<span class="sc">$</span>model,</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>                     <span class="fu">paste</span>(sm<span class="sc">$</span>model, sm<span class="sc">$</span>variant, <span class="at">sep =</span> <span class="st">" | "</span>))</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  sm<span class="sc">$</span>slice <span class="ot">&lt;-</span> label</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>  sm</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>slices <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">slice_means</span>(<span class="dv">37</span><span class="sc">:</span><span class="dv">42</span>, <span class="st">"early test (37-42)"</span>),</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>                <span class="fu">slice_means</span>(<span class="dv">43</span><span class="sc">:</span><span class="dv">48</span>, <span class="st">"late/unseasoned test (43-48)"</span>))</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>slice_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, brier) <span class="sc">~</span> slice <span class="sc">+</span> combo <span class="sc">+</span> horizon, <span class="at">data =</span> slices, mean)</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(slice_tab[slice_tab<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">12</span>, ], <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Unseasoned slice at h=12 (scenario-averaged)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Unseasoned slice at h=12 (scenario-averaged)</caption>
@@ -1153,14 +1417,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">12</td>
 <td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.101</td>
+<td style="text-align: right;">0.102</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">12</td>
 <td style="text-align: right;">0.812</td>
-<td style="text-align: right;">0.103</td>
+<td style="text-align: right;">0.104</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">early test (37-42)</td>
@@ -1195,7 +1459,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">12</td>
 <td style="text-align: right;">0.813</td>
-<td style="text-align: right;">0.097</td>
+<td style="text-align: right;">0.098</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
@@ -1229,14 +1493,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">0.811</td>
+<td style="text-align: right;">0.810</td>
 <td style="text-align: right;">0.096</td>
 </tr>
 </tbody>
 </table>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(slice_tab[slice_tab<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">36</span>, ], <span class="at">digits =</span> <span class="dv">3</span>,</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Unseasoned slice at h=36 (scenario-averaged)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(slice_tab[slice_tab<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">36</span>, ], <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Unseasoned slice at h=36 (scenario-averaged)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Unseasoned slice at h=36 (scenario-averaged)</caption>
@@ -1265,14 +1529,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">36</td>
 <td style="text-align: right;">0.818</td>
-<td style="text-align: right;">0.158</td>
+<td style="text-align: right;">0.157</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">20</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.819</td>
 <td style="text-align: right;">0.157</td>
 </tr>
 <tr class="odd">
@@ -1288,7 +1552,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.831</td>
+<td style="text-align: right;">0.830</td>
 <td style="text-align: right;">0.129</td>
 </tr>
 <tr class="odd">
@@ -1297,7 +1561,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">36</td>
 <td style="text-align: right;">0.826</td>
-<td style="text-align: right;">0.130</td>
+<td style="text-align: right;">0.131</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">24</td>
@@ -1305,23 +1569,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">36</td>
 <td style="text-align: right;">0.827</td>
-<td style="text-align: right;">0.131</td>
+<td style="text-align: right;">0.132</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">25</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.814</td>
-<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">0.813</td>
+<td style="text-align: right;">0.223</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">26</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.815</td>
-<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">0.223</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">27</td>
@@ -1353,30 +1617,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">36</td>
 <td style="text-align: right;">0.828</td>
-<td style="text-align: right;">0.130</td>
+<td style="text-align: right;">0.131</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">31</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.821</td>
-<td style="text-align: right;">0.212</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.217</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">32</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.821</td>
-<td style="text-align: right;">0.212</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.217</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">33</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">36</td>
-<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.815</td>
 <td style="text-align: right;">0.159</td>
 </tr>
 <tr class="even">
@@ -1412,14 +1676,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="oracle-gap" class="level2">
 <h2 class="anchored" data-anchor-id="oracle-gap">Oracle gap</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>oracle_means <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(auc <span class="sc">~</span> horizon, <span class="at">data =</span> metrics[metrics<span class="sc">$</span>model <span class="sc">==</span> <span class="st">"oracle"</span>, ], mean)</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>gap_tbl <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">unique</span>(metrics<span class="sc">$</span>combo), <span class="cf">function</span>(cb) {</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  sub <span class="ot">&lt;-</span> metrics[metrics<span class="sc">$</span>combo <span class="sc">==</span> cb, ]</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">combo =</span> cb,</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>             <span class="at">mean_auc_gap_to_oracle =</span> <span class="fu">mean</span>(oracle_means<span class="sc">$</span>auc[<span class="fu">match</span>(sub<span class="sc">$</span>horizon, oracle_means<span class="sc">$</span>horizon)] <span class="sc">-</span> sub<span class="sc">$</span>auc))</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>}))</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(gap_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Mean AUC gap to oracle by combo (positive = room left on the table)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>oracle_means <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(auc <span class="sc">~</span> horizon, <span class="at">data =</span> metrics[metrics<span class="sc">$</span>model <span class="sc">==</span> <span class="st">"oracle"</span>, ], mean)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>gap_tbl <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">unique</span>(metrics<span class="sc">$</span>combo), <span class="cf">function</span>(cb) {</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  sub <span class="ot">&lt;-</span> metrics[metrics<span class="sc">$</span>combo <span class="sc">==</span> cb, ]</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">combo =</span> cb,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>             <span class="at">mean_auc_gap_to_oracle =</span> <span class="fu">mean</span>(oracle_means<span class="sc">$</span>auc[<span class="fu">match</span>(sub<span class="sc">$</span>horizon, oracle_means<span class="sc">$</span>horizon)] <span class="sc">-</span> sub<span class="sc">$</span>auc))</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(gap_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Mean AUC gap to oracle by combo (positive = room left on the table)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Mean AUC gap to oracle by combo (positive = room left on the table)</caption>
@@ -1432,19 +1696,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">logistic_regression | code0</td>
-<td style="text-align: right;">0.0012</td>
+<td style="text-align: right;">0.0013</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">logistic_regression | exclude</td>
-<td style="text-align: right;">0.0051</td>
+<td style="text-align: right;">0.0053</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_binary | code0</td>
-<td style="text-align: right;">0.0010</td>
+<td style="text-align: right;">0.0013</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_binary | exclude</td>
-<td style="text-align: right;">0.0036</td>
+<td style="text-align: right;">0.0039</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
@@ -1456,11 +1720,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
-<td style="text-align: right;">0.0053</td>
+<td style="text-align: right;">0.0058</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
-<td style="text-align: right;">-0.0005</td>
+<td style="text-align: right;">-0.0002</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -1475,15 +1739,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="provenance" class="level2">
 <h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>commit <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">system</span>(<span class="st">"git rev-parse HEAD"</span>, <span class="at">intern =</span> <span class="cn">TRUE</span>, <span class="at">stderr =</span> <span class="cn">FALSE</span>),</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">error =</span> <span class="cf">function</span>(e) <span class="st">"unknown (not a git checkout)"</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, commit, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>commit <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">system</span>(<span class="st">"git rev-parse HEAD"</span>, <span class="at">intern =</span> <span class="cn">TRUE</span>, <span class="at">stderr =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">error =</span> <span class="cf">function</span>(e) <span class="st">"unknown (not a git checkout)"</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, commit, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Git commit: unknown (not a git checkout) </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>R version 4.5.3 (2026-03-11 ucrt)
 Platform: x86_64-w64-mingw32/x64
