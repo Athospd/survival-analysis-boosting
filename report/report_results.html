@@ -107,7 +107,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="results" class="level1">
 <h1>Results</h1>
-<p>All numbers come from the <code>metrics_table</code> target (360 rows: 9 scenarios x applicable model x variant x 4 horizons), scored on the shared Month-84 test population. Means below average over scenarios unless stated. The oracle is a reference column, not a competitor.</p>
+<p>All numbers come from the <code>metrics_table</code> target (432 rows: 9 scenarios x applicable model x variant x 4 horizons), scored on the shared Month-84 test population. Means below average over scenarios unless stated. The oracle is a reference column, not a competitor.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
@@ -160,18 +160,32 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.840</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">0.708</td>
+<td style="text-align: right;">0.694</td>
+<td style="text-align: right;">0.675</td>
+<td style="text-align: right;">0.665</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.818</td>
 <td style="text-align: right;">0.818</td>
 <td style="text-align: right;">0.827</td>
 <td style="text-align: right;">0.837</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.818</td>
 <td style="text-align: right;">0.817</td>
 <td style="text-align: right;">0.823</td>
 <td style="text-align: right;">0.821</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.500</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -245,24 +259,38 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
-<td style="text-align: right;">0.080</td>
-<td style="text-align: right;">0.115</td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">0.114</td>
 <td style="text-align: right;">0.138</td>
-<td style="text-align: right;">0.142</td>
+<td style="text-align: right;">0.141</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">0.082</td>
+<td style="text-align: right;">0.122</td>
+<td style="text-align: right;">0.160</td>
+<td style="text-align: right;">0.175</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.079</td>
 <td style="text-align: right;">0.115</td>
 <td style="text-align: right;">0.141</td>
 <td style="text-align: right;">0.148</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.079</td>
 <td style="text-align: right;">0.114</td>
 <td style="text-align: right;">0.157</td>
 <td style="text-align: right;">0.202</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">0.101</td>
+<td style="text-align: right;">0.154</td>
+<td style="text-align: right;">0.197</td>
+<td style="text-align: right;">0.211</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -294,7 +322,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>
-<td style="text-align: right;">0.077</td>
+<td style="text-align: right;">0.076</td>
 <td style="text-align: right;">0.110</td>
 <td style="text-align: right;">0.138</td>
 <td style="text-align: right;">0.153</td>
@@ -303,7 +331,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.077</td>
 <td style="text-align: right;">0.111</td>
-<td style="text-align: right;">0.136</td>
+<td style="text-align: right;">0.135</td>
 <td style="text-align: right;">0.140</td>
 </tr>
 </tbody>
@@ -352,13 +380,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.8198</td>
-<td style="text-align: right;">0.1257</td>
+<td style="text-align: right;">0.1255</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.8258</td>
-<td style="text-align: right;">0.1258</td>
+<td style="text-align: right;">0.1253</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle_crude</td>
@@ -370,13 +398,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.8221</td>
-<td style="text-align: right;">0.1231</td>
+<td style="text-align: right;">0.1229</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.8300</td>
-<td style="text-align: right;">0.1222</td>
+<td style="text-align: right;">0.1217</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph</td>
@@ -387,8 +415,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8325</td>
-<td style="text-align: right;">0.1202</td>
+<td style="text-align: right;">0.8324</td>
+<td style="text-align: right;">0.1198</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">oracle_crude</td>
@@ -400,25 +428,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.8301</td>
-<td style="text-align: right;">0.1183</td>
+<td style="text-align: right;">0.1184</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.8352</td>
-<td style="text-align: right;">0.1178</td>
+<td style="text-align: right;">0.1174</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.8193</td>
-<td style="text-align: right;">0.1157</td>
+<td style="text-align: right;">0.1162</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.8214</td>
-<td style="text-align: right;">0.1098</td>
+<td style="text-align: right;">0.1096</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle_crude</td>
@@ -430,13 +458,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.8172</td>
-<td style="text-align: right;">0.1161</td>
+<td style="text-align: right;">0.1167</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.8208</td>
-<td style="text-align: right;">0.1083</td>
+<td style="text-align: right;">0.1082</td>
 </tr>
 </tbody>
 </table>
@@ -460,13 +488,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.8347</td>
-<td style="text-align: right;">0.1518</td>
+<td style="text-align: right;">0.1519</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8513</td>
-<td style="text-align: right;">0.1506</td>
+<td style="text-align: right;">0.8512</td>
+<td style="text-align: right;">0.1500</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -484,25 +512,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.8334</td>
-<td style="text-align: right;">0.1519</td>
+<td style="text-align: right;">0.1520</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.1</td>
-<td style="text-align: right;">0.8547</td>
-<td style="text-align: right;">0.1478</td>
+<td style="text-align: right;">0.8546</td>
+<td style="text-align: right;">0.1472</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.8345</td>
-<td style="text-align: right;">0.1483</td>
+<td style="text-align: right;">0.1488</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.8436</td>
-<td style="text-align: right;">0.1453</td>
+<td style="text-align: right;">0.1449</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -520,19 +548,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.8322</td>
-<td style="text-align: right;">0.1491</td>
+<td style="text-align: right;">0.1497</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.8456</td>
-<td style="text-align: right;">0.1438</td>
+<td style="text-align: right;">0.8455</td>
+<td style="text-align: right;">0.1434</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.8208</td>
-<td style="text-align: right;">0.1517</td>
+<td style="text-align: right;">0.1532</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
@@ -556,7 +584,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.8166</td>
-<td style="text-align: right;">0.1566</td>
+<td style="text-align: right;">0.1582</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">xgboost_survival_crude</td>
@@ -600,22 +628,36 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">0.827</td>
 <td style="text-align: right;">0.503</td>
-<td style="text-align: right;">0.119</td>
+<td style="text-align: right;">0.118</td>
 <td style="text-align: right;">3.323</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">0.685</td>
+<td style="text-align: right;">0.371</td>
+<td style="text-align: right;">0.135</td>
+<td style="text-align: right;">2.824</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.825</td>
 <td style="text-align: right;">0.501</td>
 <td style="text-align: right;">0.121</td>
 <td style="text-align: right;">3.316</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.820</td>
 <td style="text-align: right;">0.490</td>
 <td style="text-align: right;">0.138</td>
 <td style="text-align: right;">3.256</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.166</td>
+<td style="text-align: right;">0.975</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -657,7 +699,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.829</td>
 <td style="text-align: right;">0.509</td>
 <td style="text-align: right;">0.116</td>
-<td style="text-align: right;">3.411</td>
+<td style="text-align: right;">3.410</td>
 </tr>
 </tbody>
 </table>
@@ -701,14 +743,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.826</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">0.680</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.823</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.1</td>
 <td style="text-align: right;">0.823</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">0.500</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -751,14 +803,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.832</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.689</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.831</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.3</td>
 <td style="text-align: right;">0.827</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.500</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -801,14 +863,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.821</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.687</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.820</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">0.6</td>
 <td style="text-align: right;">0.809</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.500</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">oracle</td>
@@ -844,7 +916,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-<p>AUC rises with nonlinearity level for every model (the interaction makes high-risk loans easier to separate), and falls modestly as the censoring/prepayment rate grows — roughly equally for all models. No model’s advantage grows systematically with censoring rate. <code>lift10</code> (top-decile lift, a metric sensitive to the top of the risk ranking rather than average ranking) is included in the summary table above; pooled values are 3.26–3.47 for every model, so it does not discriminate between them in this DGP either.</p>
+<p>AUC rises with nonlinearity level for every model (the interaction makes high-risk loans easier to separate), and falls modestly as the censoring/prepayment rate grows — roughly equally for all models. No model’s advantage grows systematically with censoring rate. <code>lift10</code> (top-decile lift, a metric sensitive to the top of the risk ranking rather than average ranking) is included in the summary table above; pooled values are 3.26–3.47 for every model, so it does not discriminate between them in this DGP either. Two reference benchmarks (issue #7) appear in every table: <code>null</code> (training prevalence only; AUC 0.500 by construction, Brier = <code>null_brier</code>) and <code>flag_only</code> (training default rate within planted-flag groups; pooled AUC 0.686) — they bound what no features and the flag alone achieve.</p>
 </section>
 <section id="paired-contrasts-the-hypothesis-decomposition" class="level2">
 <h2 class="anchored" data-anchor-id="paired-contrasts-the-hypothesis-decomposition">Paired contrasts (the hypothesis decomposition)</h2>
@@ -941,7 +1013,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival crude (CIF) - XGB survival net</td>
-<td style="text-align: right;">0.0056</td>
+<td style="text-align: right;">0.0055</td>
 <td style="text-align: right;">0.0070</td>
 <td style="text-align: right;">30</td>
 <td style="text-align: right;">36</td>
@@ -961,7 +1033,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival crude (CIF) - XGB binary (code0)</td>
-<td style="text-align: right;">0.0018</td>
+<td style="text-align: right;">0.0017</td>
 <td style="text-align: right;">0.0022</td>
 <td style="text-align: right;">31</td>
 <td style="text-align: right;">36</td>
@@ -1076,9 +1148,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">-0.0021</td>
 <td style="text-align: right;">-0.0031</td>
 <td style="text-align: right;">-0.0012</td>
-<td style="text-align: right;">-0.0001</td>
-<td style="text-align: right;">-0.0034</td>
-<td style="text-align: right;">0.0032</td>
+<td style="text-align: right;">0.0000</td>
+<td style="text-align: right;">-0.0035</td>
+<td style="text-align: right;">0.0035</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">CoxPH crude - CoxPH net</td>
@@ -1087,9 +1159,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.0039</td>
 <td style="text-align: right;">0.0023</td>
 <td style="text-align: right;">0.0054</td>
-<td style="text-align: right;">-0.0020</td>
-<td style="text-align: right;">-0.0044</td>
-<td style="text-align: right;">0.0005</td>
+<td style="text-align: right;">-0.0024</td>
+<td style="text-align: right;">-0.0050</td>
+<td style="text-align: right;">0.0003</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">CoxPH crude - XGB binary (code0)</td>
@@ -1098,9 +1170,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">-0.0004</td>
 <td style="text-align: right;">-0.0052</td>
 <td style="text-align: right;">0.0044</td>
-<td style="text-align: right;">0.0002</td>
-<td style="text-align: right;">-0.0031</td>
-<td style="text-align: right;">0.0035</td>
+<td style="text-align: right;">-0.0002</td>
+<td style="text-align: right;">-0.0033</td>
+<td style="text-align: right;">0.0030</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">LR code0 - LR exclude</td>
@@ -1120,9 +1192,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.0042</td>
 <td style="text-align: right;">-0.0004</td>
 <td style="text-align: right;">0.0089</td>
-<td style="text-align: right;">-0.0021</td>
-<td style="text-align: right;">-0.0067</td>
-<td style="text-align: right;">0.0024</td>
+<td style="text-align: right;">-0.0022</td>
+<td style="text-align: right;">-0.0070</td>
+<td style="text-align: right;">0.0025</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">XGB binary (code0) - LR (code0)</td>
@@ -1153,7 +1225,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.0004</td>
 <td style="text-align: right;">-0.0048</td>
 <td style="text-align: right;">0.0057</td>
-<td style="text-align: right;">-0.0014</td>
+<td style="text-align: right;">-0.0013</td>
 <td style="text-align: right;">-0.0046</td>
 <td style="text-align: right;">0.0019</td>
 </tr>
@@ -1164,37 +1236,37 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">-0.0038</td>
 <td style="text-align: right;">-0.0055</td>
 <td style="text-align: right;">-0.0021</td>
-<td style="text-align: right;">0.0008</td>
-<td style="text-align: right;">-0.0032</td>
-<td style="text-align: right;">0.0047</td>
+<td style="text-align: right;">0.0009</td>
+<td style="text-align: right;">-0.0033</td>
+<td style="text-align: right;">0.0051</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">XGB survival crude - XGB binary (code0)</td>
 <td style="text-align: left;">XGB survival crude - XGB binary (code0)</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0018</td>
+<td style="text-align: right;">0.0017</td>
 <td style="text-align: right;">0.0010</td>
 <td style="text-align: right;">0.0025</td>
-<td style="text-align: right;">-0.0023</td>
-<td style="text-align: right;">-0.0035</td>
-<td style="text-align: right;">-0.0011</td>
+<td style="text-align: right;">-0.0026</td>
+<td style="text-align: right;">-0.0039</td>
+<td style="text-align: right;">-0.0013</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">XGB survival crude - XGB survival net</td>
 <td style="text-align: left;">XGB survival crude - XGB survival net</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">0.0056</td>
+<td style="text-align: right;">0.0055</td>
 <td style="text-align: right;">0.0037</td>
 <td style="text-align: right;">0.0074</td>
-<td style="text-align: right;">-0.0031</td>
-<td style="text-align: right;">-0.0059</td>
-<td style="text-align: right;">-0.0002</td>
+<td style="text-align: right;">-0.0036</td>
+<td style="text-align: right;">-0.0066</td>
+<td style="text-align: right;">-0.0005</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>At scenario level: crude-minus-net AUC excludes zero for both survival pairs (+0.0039 [+0.0023, +0.0054] and +0.0056 [+0.0037, +0.0074]); Brier crude-minus-net is −0.0020 [−0.0044, +0.0005] for CoxPH (includes zero) and −0.0031 [−0.0059, −0.0002] for XGBoost (excludes zero) — under covariate-dependent prepayment the Brier gain is small and, for CoxPH, indistinguishable from zero at scenario level. Net framing contrasts are significantly negative (CoxPH−LR AUC −0.0021 [−0.0031, −0.0012]; XGB-survival−XGB-binary −0.0038 [−0.0055, −0.0021]); the headline XGB-binary−CoxPH contrast is +0.0042 [−0.0004, +0.0089] and the within-binary algorithm contrast (XGB−LR) is +0.0021 [−0.0024, +0.0067] — both include zero at scenario level pooled over nonlinearity. Variant (code0−exclude) raw-Brier effects exclude zero by a wide margin, but see the calibration section: most of that gap is an intercept/base-rate artefact.</p>
+<p>At scenario level: crude-minus-net AUC excludes zero for both survival pairs (+0.0039 [+0.0023, +0.0054] and +0.0055 [+0.0037, +0.0074]); Brier crude-minus-net is −0.0024 [−0.0050, +0.0003] for CoxPH (includes zero) and −0.0036 [−0.0066, −0.0005] for XGBoost (excludes zero) — under covariate-dependent prepayment the Brier gain is small and, for CoxPH, indistinguishable from zero at scenario level. Net framing contrasts are significantly negative (CoxPH−LR AUC −0.0021 [−0.0031, −0.0012]; XGB-survival−XGB-binary −0.0038 [−0.0055, −0.0021]); the headline XGB-binary−CoxPH contrast is +0.0042 [−0.0004, +0.0089] and the within-binary algorithm contrast (XGB−LR) is +0.0021 [−0.0024, +0.0067] — both include zero at scenario level pooled over nonlinearity. Variant (code0−exclude) raw-Brier effects exclude zero by a wide margin, but see the calibration section: most of that gap is an intercept/base-rate artefact.</p>
 </section>
 <section id="calibration-and-the-label-construction-artefact" class="level2">
 <h2 class="anchored" data-anchor-id="calibration-and-the-label-construction-artefact">Calibration and the label-construction artefact</h2>
@@ -1522,7 +1594,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">12</td>
 <td style="text-align: right;">0.816</td>
-<td style="text-align: right;">0.120</td>
+<td style="text-align: right;">0.119</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">early test (37-42)</td>
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.693</td>
+<td style="text-align: right;">0.117</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">late/unseasoned test (43-48)</td>
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.695</td>
+<td style="text-align: right;">0.127</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">early test (37-42)</td>
@@ -1551,6 +1637,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">12</td>
 <td style="text-align: right;">0.816</td>
 <td style="text-align: right;">0.118</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">early test (37-42)</td>
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.147</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">late/unseasoned test (43-48)</td>
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.160</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">early test (37-42)</td>
@@ -1627,7 +1727,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">12</td>
 <td style="text-align: right;">0.821</td>
-<td style="text-align: right;">0.107</td>
+<td style="text-align: right;">0.106</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
@@ -1664,23 +1764,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">21</td>
+<td style="text-align: left;">25</td>
 <td style="text-align: left;">early test (37-42)</td>
-<td style="text-align: left;">coxph</td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">0.830</td>
-<td style="text-align: right;">0.150</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">22</td>
-<td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">coxph</td>
 <td style="text-align: right;">36</td>
 <td style="text-align: right;">0.830</td>
 <td style="text-align: right;">0.151</td>
 </tr>
+<tr class="even">
+<td style="text-align: left;">26</td>
+<td style="text-align: left;">late/unseasoned test (43-48)</td>
+<td style="text-align: left;">coxph</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.830</td>
+<td style="text-align: right;">0.152</td>
+</tr>
 <tr class="odd">
-<td style="text-align: left;">23</td>
+<td style="text-align: left;">27</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">36</td>
@@ -1688,15 +1788,31 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.139</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">24</td>
+<td style="text-align: left;">28</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">coxph_crude</td>
 <td style="text-align: right;">36</td>
 <td style="text-align: right;">0.840</td>
-<td style="text-align: right;">0.145</td>
+<td style="text-align: right;">0.144</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">25</td>
+<td style="text-align: left;">29</td>
+<td style="text-align: left;">early test (37-42)</td>
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.665</td>
+<td style="text-align: right;">0.171</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">30</td>
+<td style="text-align: left;">late/unseasoned test (43-48)</td>
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.666</td>
+<td style="text-align: right;">0.180</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">31</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">36</td>
@@ -1704,7 +1820,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.144</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">26</td>
+<td style="text-align: left;">32</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">36</td>
@@ -1712,7 +1828,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.152</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">27</td>
+<td style="text-align: left;">33</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">36</td>
@@ -1720,7 +1836,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.203</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">28</td>
+<td style="text-align: left;">34</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">logistic_regression | exclude</td>
 <td style="text-align: right;">36</td>
@@ -1728,7 +1844,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.201</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">29</td>
+<td style="text-align: left;">35</td>
+<td style="text-align: left;">early test (37-42)</td>
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.206</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">36</td>
+<td style="text-align: left;">late/unseasoned test (43-48)</td>
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.217</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">37</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">36</td>
@@ -1736,7 +1868,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.166</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">30</td>
+<td style="text-align: left;">38</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">oracle</td>
 <td style="text-align: right;">36</td>
@@ -1744,7 +1876,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.170</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">31</td>
+<td style="text-align: left;">39</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">36</td>
@@ -1752,7 +1884,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.132</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">32</td>
+<td style="text-align: left;">40</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">oracle_crude</td>
 <td style="text-align: right;">36</td>
@@ -1760,7 +1892,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.135</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">33</td>
+<td style="text-align: left;">41</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">36</td>
@@ -1768,7 +1900,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.142</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">34</td>
+<td style="text-align: left;">42</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_binary | code0</td>
 <td style="text-align: right;">36</td>
@@ -1776,7 +1908,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.150</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">35</td>
+<td style="text-align: left;">43</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">36</td>
@@ -1784,7 +1916,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.198</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">36</td>
+<td style="text-align: left;">44</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_binary | exclude</td>
 <td style="text-align: right;">36</td>
@@ -1792,15 +1924,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.196</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">37</td>
+<td style="text-align: left;">45</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">36</td>
 <td style="text-align: right;">0.828</td>
-<td style="text-align: right;">0.152</td>
+<td style="text-align: right;">0.153</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">38</td>
+<td style="text-align: left;">46</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_survival</td>
 <td style="text-align: right;">36</td>
@@ -1808,7 +1940,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.153</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">39</td>
+<td style="text-align: left;">47</td>
 <td style="text-align: left;">early test (37-42)</td>
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">36</td>
@@ -1816,7 +1948,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.137</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">40</td>
+<td style="text-align: left;">48</td>
 <td style="text-align: left;">late/unseasoned test (43-48)</td>
 <td style="text-align: left;">xgboost_survival_crude</td>
 <td style="text-align: right;">36</td>
@@ -1851,6 +1983,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </thead>
 <tbody>
 <tr class="odd">
+<td style="text-align: left;">null | code0</td>
+<td style="text-align: right;">0.3295</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">flag_only | code0</td>
+<td style="text-align: right;">0.1440</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">logistic_regression | code0</td>
 <td style="text-align: right;">0.0047</td>
 </tr>
@@ -1872,7 +2012,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td style="text-align: left;">coxph_crude</td>
-<td style="text-align: right;">0.0029</td>
+<td style="text-align: right;">0.0030</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">xgboost_survival</td>

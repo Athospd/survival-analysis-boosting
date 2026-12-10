@@ -282,7 +282,8 @@ list(
       fits_logistic, fits_xgboost_binary, survival_predictions_all,
       evaluation_test_all, plan_params,
       survival_crude_predictions = survival_crude_predictions_all,
-      oracle_crude = oracle_crude
+      oracle_crude = oracle_crude,
+      binary_datasets_all = binary_datasets_all
     )
   ),
   tar_target(
@@ -300,6 +301,38 @@ list(
   tar_target(
     intervals_table,
     compute_sim_intervals(all_predictions, evaluation_test_all, plan_params)
+  ),
+
+  # --- Step 9b: parameter-recovery / mechanism diagnostics (issue #7) -----
+  # Diagnostic refits on DGP-scaled covariates (training split only);
+  # see R/recovery.R. Benchmark rows (null / flag_only) enter via
+  # assemble_predictions above.
+  tar_target(
+    recovery_fits,
+    fit_recovery_cox(training_train, plan_params),
+    pattern = map(training_train),
+    iteration = "list"
+  ),
+  tar_target(recovery_table, combine_recovery(recovery_fits, plan_params)),
+  tar_target(
+    baseline_recovery_table,
+    combine_baseline_recovery(recovery_fits, plan_params)
+  ),
+  tar_target(
+    prepay_recovery_table,
+    fit_prepay_recovery(training_train, plan_params)
+  ),
+  tar_target(
+    ties_coef_table,
+    ties_diagnostic_tables(training_train, plan_params)$coef
+  ),
+  tar_target(
+    ties_baseline_table,
+    ties_diagnostic_tables(training_train, plan_params)$baseline
+  ),
+  tar_target(
+    flag_mechanism_table,
+    compute_flag_mechanism_table(all_predictions, evaluation_test_all, plan_params)
   ),
 
   # --- Reports (stubs; populated in Steps 4 and 10) ------------------------

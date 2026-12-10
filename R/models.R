@@ -75,7 +75,19 @@ predict_xgb_best <- function(fit, dmat, best_iter) {
   if (is.na(best_iter)) {
     as.numeric(predict(fit, dmat))
   } else {
-    as.numeric(predict(fit, dmat, iteration_range = list(1L, best_iter)))
+    # xgboost 3.2.1.1 R API (issue #7): the formal is `iterationrange`
+    # (no underscore) taking a 1-based numeric c(first, last):
+    # c(1, k) predicts with the first k trees (verified empirically;
+    # start = 0 errors in the C++ layer). The previous code passed
+    # `iteration_range = list(1L, best_iter)`, which is swallowed by
+    # `...` and silently ignored -- tuning fold AUCs were therefore
+    # computed at the full early-stopped booster's default trees, not
+    # at best_iter trees. Final fits train exactly final_rounds trees
+    # and predict without a range, so they were unaffected directly;
+    # only tuning-score-based config selection used the wrong trees.
+    as.numeric(predict(
+      fit, dmat, iterationrange = c(1L, as.integer(best_iter))
+    ))
   }
 }
 
