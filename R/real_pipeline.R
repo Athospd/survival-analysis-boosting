@@ -281,7 +281,9 @@ metric_group <- function(y, prob) {
 
 compute_real_metrics <- function(logistic_fits, xgboost_fits, coxph_predictions,
                                  xgboost_survival_predictions, evaluation_test,
-                                 real_params, plan_params) {
+                                 real_params, plan_params,
+                                 coxph_crude_predictions = NULL,
+                                 xgboost_survival_crude_predictions = NULL) {
   if (!identical(evaluation_test$origination_month,
                  sort(evaluation_test$origination_month)) &&
       anyDuplicated(evaluation_test$loan_id)) {
@@ -320,6 +322,18 @@ compute_real_metrics <- function(logistic_fits, xgboost_fits, coxph_predictions,
       add_row(mdl, "n/a", h, sub$prob[match(evaluation_test$loan_id, sub$loan_id)])
     }
   }
+  crude_sets <- list(
+    coxph_crude = coxph_crude_predictions,
+    xgboost_survival_crude = xgboost_survival_crude_predictions
+  )
+  for (mdl in names(crude_sets)) {
+    preds <- crude_sets[[mdl]]
+    if (is.null(preds)) next
+    for (h in plan_params$horizons) {
+      sub <- preds[preds$horizon == h, ]
+      add_row(mdl, "n/a", h, sub$prob[match(evaluation_test$loan_id, sub$loan_id)])
+    }
+  }
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
   out
@@ -327,7 +341,9 @@ compute_real_metrics <- function(logistic_fits, xgboost_fits, coxph_predictions,
 
 real_slice_metrics <- function(logistic_fits, xgboost_fits, coxph_predictions,
                                xgboost_survival_predictions, evaluation_test,
-                               real_params, plan_params, months, horizons) {
+                               real_params, plan_params, months, horizons,
+                               coxph_crude_predictions = NULL,
+                               xgboost_survival_crude_predictions = NULL) {
   cohort <- evaluation_test$origination_month %in% months
   ev_sub <- evaluation_test[cohort, ]
   truth_at <- function(h) {
@@ -360,6 +376,16 @@ real_slice_metrics <- function(logistic_fits, xgboost_fits, coxph_predictions,
   for (h in horizons) {
     add("coxph", "n/a", h, aligned(coxph_predictions, h))
     add("xgboost_survival", "n/a", h, aligned(xgboost_survival_predictions, h))
+  }
+  crude_sets <- list(
+    coxph_crude = coxph_crude_predictions,
+    xgboost_survival_crude = xgboost_survival_crude_predictions
+  )
+  for (mdl in names(crude_sets)) {
+    if (is.null(crude_sets[[mdl]])) next
+    for (h in horizons) {
+      add(mdl, "n/a", h, aligned(crude_sets[[mdl]], h))
+    }
   }
   out <- do.call(rbind, rows)
   rownames(out) <- NULL

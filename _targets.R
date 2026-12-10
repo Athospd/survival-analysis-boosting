@@ -325,12 +325,40 @@ list(
       real_params, plan_params
     )
   ),
+  # Competing-risks (crude CIF) variants: cause-specific fits for
+  # default and prepay combined via Aalen-Johansen (see R/competing_risks.R).
+  tar_target(
+    real_fits_coxph_crude,
+    fit_real_coxph_crude(real_train_sample, real_test_training, real_params)
+  ),
+  tar_target(
+    real_fits_xgboost_survival_crude,
+    fit_real_xgboost_survival_crude(
+      real_train_sample, real_test_training, real_params
+    )
+  ),
+  tar_target(
+    real_predictions_coxph_crude,
+    predict_real_crude(
+      real_fits_coxph_crude, real_train_sample, real_test_training,
+      real_params, plan_params
+    )
+  ),
+  tar_target(
+    real_predictions_xgboost_survival_crude,
+    predict_real_crude(
+      real_fits_xgboost_survival_crude, real_train_sample, real_test_training,
+      real_params, plan_params
+    )
+  ),
   tar_target(
     real_metrics_table,
     compute_real_metrics(
       real_fits_logistic, real_fits_xgboost_binary,
       real_predictions_coxph, real_predictions_xgboost_survival,
-      real_test_evaluation, real_params, plan_params
+      real_test_evaluation, real_params, plan_params,
+      coxph_crude_predictions = real_predictions_coxph_crude,
+      xgboost_survival_crude_predictions = real_predictions_xgboost_survival_crude
     )
   ),
 

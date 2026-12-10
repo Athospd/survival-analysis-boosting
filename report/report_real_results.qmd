@@ -95,6 +95,40 @@ contrasts <- do.call(rbind, lapply(pp$horizons, function(h) {
 knitr::kable(contrasts, digits = 4, caption = "Paired AUC contrasts by horizon (real data)")
 ```
 
+## Competing risks: crude CIF vs net risk
+
+The survival models above treat early payoff as censoring and estimate
+*net* default risk. The `*_crude` variants instead model default and
+prepayment as competing causes (cause-specific hazards combined via
+Aalen–Johansen into the crude cumulative incidence of default before
+prepayment/maturity). Empirically on real data they are a wash:
+pooled AUC 0.7039/0.7065 (crude CoxPH/XGB) vs 0.7054/0.7080 (net), and
+at h=36 Brier 0.1344/0.1341 (crude) vs 0.1339/0.1339 (net). Mean crude
+probabilities underpredict the observed default incidence at long
+horizons (next chunk), consistent with vintage drift in the
+cause-specific hazards estimated from ≤2014 cohorts — the theoretically
+cleaner estimand does not win here because the prepay process itself
+drifts across vintages. Rank ordering and calibration both end up
+within noise of the net-risk models; the exclude-binary collapse and
+the horizon-dependent framing pattern above are unchanged.
+
+```{r}
+pc_crude <- targets::tar_read(real_predictions_coxph_crude)
+px_crude <- targets::tar_read(real_predictions_xgboost_survival_crude)
+calib <- do.call(rbind, lapply(list(coxph_crude = pc_crude,
+                                    xgboost_survival_crude = px_crude), function(p) {
+  data.frame(
+    model = p$model[1], horizon = pp$horizons,
+    mean_cif = vapply(pp$horizons, function(h) mean(p$prob[p$horizon == h]), numeric(1)),
+    crude_actual = vapply(pp$horizons, function(h) {
+      mean(ev_test$event_status == "default" & ev_test$event_time <= h)
+    }, numeric(1))
+  )
+}))
+knitr::kable(calib, digits = 3,
+             caption = "Mean crude CIF vs observed default incidence (real test)")
+```
+
 ## Unseasoned-vintage slice
 
 Early test vintages (Jan-Jul 2015, 20-26 months training-view
@@ -108,7 +142,9 @@ px <- targets::tar_read(real_predictions_xgboost_survival)
 for (lbl in c("early", "late")) {
   months <- if (lbl == "early") 97:103 else 104:111
   sm <- real_slice_metrics(lr, xb, pc, px, ev_test, rp, pp,
-                           months = months, horizons = c(12L, 36L))
+                           months = months, horizons = c(12L, 36L),
+                           coxph_crude_predictions = pc_crude,
+                           xgboost_survival_crude_predictions = px_crude)
   sm$combo <- ifelse(sm$variant == "n/a", sm$model,
                      paste(sm$model, sm$variant, sep = " | "))
   agg <- aggregate(cbind(auc, brier) ~ combo + horizon, data = sm, mean)
@@ -146,6 +182,12 @@ Addressing the hypothesis `LR < XGB(binary) ?⋛? CoxPH < XGB(survival:cox)`:
   and lose 0.04-0.08 AUC; code0 is the only defensible binary branch
   at h>=24 under this censoring design. This reproduces the
   simulation's one robust finding, amplified.
+- **Competing risks:** crude-CIF variants (early payoff as a competing
+  cause rather than censoring) are empirically indistinguishable from
+  net-risk versions here — AUC −0.002, Brier +0.0004 at h=36 — despite
+  targeting the scored estimand, because cause-specific hazards drift
+  across vintages. They remain the cleaner estimand on real data where
+  prepayment is plainly informative censoring for net risk.
 - **Caveats:** single real dataset (no scenario replication, no
   oracle ceiling); training subsampled to 200k loans; default timing
   approximated as `last_pymnt + 4` months (no charge-off date in
