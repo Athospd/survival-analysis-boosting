@@ -4,6 +4,10 @@ R `{targets}` pipeline comparing Logistic Regression, XGBoost (binary),
 Cox PH, and XGBoost (`survival:cox`) under binary vs. time-to-event
 target framing. Design, hypothesis, and build order: see `PLAN.md`.
 
+**Branches:** `simulated` holds the Phase A simulation study (this branch),
+`lending-club` the Phase B real-data Lending Club analysis (`main` is the
+planning snapshot). Both were renamed on 2026-12-10 for dataset clarity.
+
 ## Layout (Phase A Steps 1-10 complete)
 
 ```
@@ -74,7 +78,7 @@ boosting edge appears only under strong nonlinearity, and the
 exclude-label variant's selection bias is the one first-order effect
 (on Brier).
 
-**Phase B lives on branch `Athospd/umibozu-phase-b`** (real Lending
+**Phase B lives on branch `lending-club`** (real Lending
 Club pipeline: Steps 11-13 + competing-risks and interval targets;
 see that branch's README and `docs/phase_b_data_source.md`). This
 branch is the simulation analysis only — there is intentionally no
