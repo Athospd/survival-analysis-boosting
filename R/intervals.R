@@ -59,6 +59,12 @@ paired_interval_numeric <- function(y, prob_a, prob_b, level = 0.95) {
   d_brier <- (prob_a - y)^2 - (prob_b - y)^2
   brier_diff <- mean(d_brier)
   brier_se <- stats::sd(d_brier) / sqrt(length(y))
+  # Paired Wilcoxon signed-rank test on per-loan squared errors
+  # (issue #27): distribution-robust companion to the paired SE.
+  brier_wilcox_p <- tryCatch(
+    stats::wilcox.test(d_brier, mu = 0, exact = FALSE)$p.value,
+    error = function(e) NA_real_
+  )
 
   data.frame(
     auc_a = ca$auc, auc_b = cb$auc, auc_diff = auc_diff,
@@ -66,8 +72,48 @@ paired_interval_numeric <- function(y, prob_a, prob_b, level = 0.95) {
     auc_lo = auc_diff - z * auc_se, auc_hi = auc_diff + z * auc_se,
     brier_a = mean((prob_a - y)^2), brier_b = mean((prob_b - y)^2),
     brier_diff = brier_diff, brier_se = brier_se,
-    brier_lo = brier_diff - z * brier_se, brier_hi = brier_diff + z * brier_se
+    brier_lo = brier_diff - z * brier_se, brier_hi = brier_diff + z * brier_se,
+    brier_wilcox_p = brier_wilcox_p
   )
+}
+
+# Paired loan-bootstrap for KS differences (issue #27): KS is a
+# non-smooth max statistic with no analytic paired SE, so bootstrap
+# is the standard route (cf. Dirick, Claeskens & Baesens 2017).
+# Resamples loans once per group and reuses the same resamples for
+# every model combo, so contrast diffs are paired.
+ks_bootstrap <- function(y, prob_mat, B = 1000L, seed = 1L) {
+  n <- length(y)
+  J <- ncol(prob_mat)
+  ords <- vector("list", J); pos_list <- vector("list", J)
+  ge_list <- vector("list", J); point <- numeric(J)
+  for (j in seq_len(J)) {
+    sc <- prob_mat[, j]
+    ord <- order(-sc)
+    ys <- y[ord]; ss <- sc[ord]
+    ords[[j]] <- ord
+    pos_list[[j]] <- ys == 1L
+    ge_list[[j]] <- which(c(ss[-length(ss)] != ss[-1], TRUE))
+    point[j] <- ks_statistic(y, sc)
+  }
+  set.seed(as.integer(seed))
+  boot <- matrix(NA_real_, nrow = B, ncol = J,
+                 dimnames = list(NULL, colnames(prob_mat)))
+  for (b in seq_len(B)) {
+    w <- tabulate(sample.int(n, n, replace = TRUE), n)
+    for (j in seq_len(J)) {
+      ws <- w[ords[[j]]]
+      pos <- pos_list[[j]]
+      cw <- cumsum(ws * pos)
+      ct <- cumsum(ws)
+      tp <- cw[n]; fp <- ct[n] - tp
+      if (tp > 0 && fp > 0) {
+        ge <- ge_list[[j]]
+        boot[b, j] <- max(cw[ge] / tp - (ct[ge] - cw[ge]) / fp)
+      }
+    }
+  }
+  list(point = point, boot = boot)
 }
 
 # Scenario-level (cluster) summary for simulation intervals: average
