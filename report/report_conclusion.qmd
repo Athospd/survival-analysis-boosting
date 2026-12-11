@@ -40,15 +40,19 @@ ordering is not recovered**: pooled mean AUCs are XGBoost-binary
 `r round(mean_auc("logistic_regression", "code0"), 4)`, CoxPH
 `r round(mean_auc("coxph", "n/a"), 4)` and XGBoost-survival
 `r round(mean_auc("xgboost_survival", "n/a"), 4)` — all within 0.006
-of each other and of the (net-risk) oracle (0.8295); the crude-CIF
-variants sit at the top (0.8266/0.8287, below the crude-incidence
-oracle at 0.8334). Paired contrasts say the same:
-net framing effects are slightly *negative* (CoxPH − LR = −0.0021;
-XGB-survival − XGB-binary = −0.0038), the algorithm effect within
-binary framing is small overall (+0.0021) and emerges mainly at
-strong nonlinearity (+0.0088, vs −0.0033 at none). The headline
-cross-comparison (XGB-binary vs CoxPH, +0.0042, SD 0.0078, 24/36
-wins) is a coin flip. Where a large raw effect *does* appear is
+of each other and of the (net-risk) oracle (0.8266); the crude-CIF
+variants sit at the top (0.8228/0.8238, below the crude-incidence
+oracle at 0.8302). Paired contrasts say the same pooled over
+horizons: net framing effects are slightly *negative*
+(CoxPH − LR = −0.0019; XGB-survival − XGB-binary = −0.0028), the
+algorithm effect within binary framing is ≈0 overall (−0.0002) and
+emerges at strong nonlinearity (+0.0068, vs −0.0058 at none). The
+headline cross-comparison (XGB-binary vs CoxPH) is +0.0018 pooled
+over horizons (SD 0.0082 across replicates, 219/360 wins), but the
+factorial rows resolve it by horizon: significantly positive at
+h=36 at every level, significantly negative at h=6 for
+`none`/`moderate` — the pooled mean averages over sign-changing
+effects. Where a large raw effect *does* appear is
 the label-construction variant on Brier score — but it is mostly a
 base-rate artefact: intercept recalibration collapses the
 code0−exclude Brier gap from ~0.016–0.018 to ~0.002–0.004, so it is
@@ -60,20 +64,22 @@ Decomposing the grid (paired AUC differences, code0 binary as the
 binary representative):
 
 - **Boosting within binary framing** (XGB − LR): essentially zero on
-  average, monotone in the DGP's nonlinearity level
-  (−0.0033 / +0.0008 / +0.0088). This validates the controlled design:
+  average (−0.0002 pooled), monotone in the DGP's nonlinearity level
+  (−0.0058 / −0.0015 / +0.0068). This validates the controlled design:
   boosting's edge appears only where there is non-linear signal to
   extract, and at `strong` — with the reordering interaction flag
-  (issue #3) — it is worth ~0.009 AUC.
+  (issue #3) — it is worth ~0.007 AUC, significantly negative at
+  `none` and positive at `strong` in the factorial rows.
 - **Survival framing within XGBoost** (survival:cox − binary):
-  −0.0038 overall, negative at every nonlinearity level. **Survival
-  framing within the linear pair** (CoxPH − LR): −0.0021.
+  −0.0028 pooled, strongly negative at h=36 (−0.009 to −0.014).
+  **Survival framing within the linear pair** (CoxPH − LR): −0.0019
+  pooled, likewise concentrated at long horizons.
 - **The cross pair** the hypothesis turns on (XGB-binary − CoxPH):
-  +0.0042 ± 0.0078 (scenario-clustered CI includes zero).
-  Traditional XGBoost does not meaningfully beat CoxPH either; the
-  two middle cells are statistically indistinguishable in this
-  simulation, and both framings' boosters sit within ~0.005 AUC of
-  the oracle.
+  +0.0018 pooled over horizons (replicate SD 0.0082). Neither cell
+  dominates uniformly: XGB-binary is significantly ahead at h=36 at
+  every nonlinearity level (+0.004 to +0.012) and significantly
+  behind at h=6 for `none`/`moderate`. Both framings' boosters sit
+  within ~0.007 AUC of the crude-incidence oracle at h=36.
 
 So the answer to "which dominates?" is: **neither, at the effect
 sizes this DGP produces** — and to the extent there is a consistent
@@ -82,17 +88,19 @@ reason that is partly artefactual (next section).
 
 **Competing-risks update.** Adding crude-CIF variants (default and
 prepay as competing causes, Aalen–Johansen combination) changes the
-calibration picture materially: pooled AUC 0.8266/0.8287
-(CoxPH-crude/XGB-survival-crude) vs 0.8227/0.8231 net and 0.8186 for
-the best binary; Brier 0.1186/0.1161 vs 0.1205/0.1192 net — now
-matching the best code0 binary models and beating the (net-risk)
-oracle. With the crude estimand, survival framing is no longer
-behind — it is tied-to-slightly-ahead on AUC and equal-best on
-Brier — but the margins remain small (crude−net AUC gains
-+0.004/+0.006 with scenario-cluster CIs excluding zero; Brier gains
-smaller under informative prepayment), so the "neither dominates"
-verdict on ranking stands; what competing risks fixes is calibration
-to the scored estimand.
+calibration picture materially: pooled AUC 0.8228/0.8238
+(CoxPH-crude/XGB-survival-crude) vs 0.8192/0.8182 net and 0.8212 for
+the best binary; Brier 0.1194/0.1175 vs 0.1221/0.1217 net —
+approaching the best code0 binary Brier (0.1206) and beating the
+(net-risk) oracle (0.1245). With the crude estimand, survival
+framing is no longer behind — it is tied-to-slightly-ahead on AUC
+and near-best on Brier. The crude−net AUC gains (+0.0036/+0.0056
+pooled over horizons) rise to +0.008…+0.016 at h=36 with factorial
+CIs excluding zero, and Brier gains resolve likewise at long
+horizons; pooled over horizons the margins remain small, so the
+"neither dominates" verdict on pooled ranking stands — what
+competing risks fixes is calibration to the scored estimand,
+increasingly with horizon.
 
 ## Why survival framing did not win on these metrics
 
@@ -122,20 +130,24 @@ to the scored estimand.
    within ~0.004 AUC of the oracle, so neither effect can matter
    much there. At strong nonlinearity the planted mid-risk flag
    creates recoverable headroom: the within-binary algorithm
-   contrast is +0.0088 (h=36 intervals exclude zero in all three
-   strong scenarios) and the best fitted model trails the
-   crude-incidence oracle by only ~0.004–0.005 AUC. Pooled over
-   nonlinearity levels these effects still average into the noise.
+   contrast is +0.0068 pooled over horizons (+0.0062 at h=36, with
+   factorial CIs excluding zero at every horizon) and the best
+   fitted model trails the crude-incidence oracle by 0.0052
+   (moderate) to 0.0072 (strong) AUC at h=36. Pooled over
+   nonlinearity levels the algorithm effect is −0.0002 — the
+   level-specific structure is the finding, and with 10 seeds/cell
+   it is resolved rather than noise (achieved MDE80 ≈0.001–0.002
+   for headline contrasts at h=36).
 
 ## Does the label-construction choice change the conclusion?
 
-- **On AUC:** No. `code0` − `exclude` is +0.003 to +0.004 for both
-  binary models pooled (+0.013 at h=36 for LR); model ordering among
-  the four fitted models is unchanged.
+- **On AUC:** No. `code0` − `exclude` is ≈+0.005 for both binary
+  models pooled (≈+0.016 at h=36); model ordering among the four
+  fitted models is unchanged.
 - **On Brier:** the raw gap is large but is **mostly a base-rate
   artefact** (issue #5): exclude drops ambiguous non-defaults,
-  inflating its training prior (h=36 mean prediction 0.457–0.458 vs
-  test prevalence 0.295; calibration intercept ≈ −1.0). Intercept
+  inflating its training prior (h=36 mean prediction 0.459–0.462 vs
+  test prevalence 0.296; calibration intercept ≈ −1.0). Intercept
   recalibration to test prevalence collapses the pooled gap from
   ~0.016–0.018 to ~0.002–0.004. Dropping ambiguous rows mechanically
   shifts the prior, and under covariate-dependent prepayment also
@@ -163,19 +175,23 @@ to the scored estimand.
 - Ground truth codes prepaid-before-h as 0 with no IPCW adjustment.
   The competing-risks crude-CIF variants above remove the resulting
   net-vs-crude mismatch for survival models (the crude-incidence
-  oracle now provides the matching ceiling: pooled AUC 0.8334,
-  Brier 0.1114, above every fitted model); a formal IPCW net-risk
+  oracle now provides the matching ceiling: pooled AUC 0.8302,
+  Brier 0.1125, above every fitted model); a formal IPCW net-risk
   evaluation remains deferred in `PLAN.md`.
 - Paired differences carry DeLong (AUC) and paired-SE (Brier)
-  intervals at loan level, plus scenario-clustered t intervals
-  (9 scenarios) in the Results report: crude-minus-net AUC and raw
-  variant Brier effects exclude zero at scenario level; the net
-  framing contrasts are significantly negative; XGB-binary−CoxPH
-  (+0.0042 [−0.0004, +0.0089]) and XGB-binary−LR include zero at
-  scenario level pooled over nonlinearity. Loan-level intervals
-  ignore any within-scenario clustering beyond the scenario unit
-  itself.
-- Monthly-discrete times with Breslow tie handling; XGBoost
+  intervals at loan level, plus factorial intervals in the Results
+  report (marginal over censoring cells, SEs from within-cell
+  replicate variation over 10 seeds/cell, Holm-adjusted within
+  horizon x metric families): crude-minus-net effects resolve
+  clearly at long horizons; net framing contrasts are significantly
+  negative at h=36; XGB-binary−CoxPH is positive at h=36 at every
+  level but negative at h=6 for `none`/`moderate`, so its pooled
+  mean (+0.0018) averages over sign-changing horizon effects.
+  Loan-level intervals treat fitted scores as fixed and ignore
+  fitting uncertainty.
+- Monthly-discrete times; CoxPH beta uses Efron tie handling and
+  baselines use grouped-cloglog increments (Breslow-vs-Efron
+  quantified at ≤1.1% in the Methodology report); XGBoost
   survival:cox margins are extreme for a few loans (probabilities
   near 1), which Brier punishes under crude coding.
 
@@ -189,13 +205,17 @@ removed by recalibration), and all models sit near the
 crude-incidence oracle ranking ceiling. But the headline
 hypothesis — a clean `LR < XGB(binary) ≶ CoxPH < XGB(survival:cox)`
 ordering decided by framing-vs-algorithm dominance — is **not**
-supported at these effect sizes: the four core fitted models are
-within noise of each other on AUC; net-risk survival framing is if
-anything slightly behind under crude-incidence scoring, while the
-crude-CIF variants are tied-to-slightly-ahead of binary code0 in
-paired contrasts (XGB-survival-crude significant at scenario level,
-CoxPH-crude indistinguishable) and sit just below the crude-incidence
-oracle ceiling; and the only first-order raw Brier effect — the
+supported at these effect sizes: the four core fitted models' pooled
+means are within noise of each other on AUC (though factorial rows
+resolve horizon x level structure: XGB-binary ahead of CoxPH at
+h=36 at every level, net-risk framing behind at h=36); net-risk
+survival framing is if anything slightly behind under
+crude-incidence scoring, while the crude-CIF variants are
+tied-to-slightly-ahead of binary code0 in paired contrasts
+(XGB-survival-crude ahead at h=36 at every level; CoxPH-crude ahead
+at `none`/`moderate`, behind at `strong`) and sit just below the
+crude-incidence oracle ceiling; and the only first-order raw Brier
+effect — the
 label-construction variant — is mostly a base-rate artefact that
 recalibration removes.
 Stage 2 (real data, Phase B branch) keeps the shared-population

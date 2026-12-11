@@ -70,34 +70,115 @@ paired_interval_numeric <- function(y, prob_a, prob_b, level = 0.95) {
   )
 }
 
-# Scenario-level (cluster) summary for simulation intervals: average
-# each contrast's diff within scenario (over horizons), then a t
-# interval over scenario means. This treats the scenario -- not the
-# loan -- as the replication unit for DGP-level claims.
-scenario_cluster_summary <- function(intervals) {
+# Factorial summary for simulation intervals (issue #6.1, replacing
+# the old scenario-cluster t): the 9 design cells (censoring x
+# nonlinearity) are a factorial design, not exchangeable replicates,
+# so pooling 9 scenario means into one t interval conflated design
+# heterogeneity with sampling uncertainty. Instead, per contrast x
+# horizon x nonlinearity level, the estimate is the equal-weight
+# marginal mean over censoring cells, with SE from the pooled
+# within-cell variance across Monte Carlo replicates (the replicate
+# is the sampling unit; df = N - n_cells). Also reports an exact
+# sign test over replicate units (wins) and Holm-adjusted p-values
+# within each horizon x metric family (11 contrasts x 3 levels);
+# loan-level intervals in intervals_table itself remain
+# exploratory/unadjusted.
+factorial_summary <- function(intervals, scenario_grid) {
   if (!"scenario_id" %in% colnames(intervals)) {
-    stop("scenario_cluster_summary() needs a scenario_id column", call. = FALSE)
+    stop("factorial_summary() needs a scenario_id column", call. = FALSE)
   }
-  agg <- aggregate(
-    cbind(auc_diff, brier_diff) ~ scenario_id + contrast,
-    data = intervals, mean
-  )
-  do.call(rbind, lapply(split(agg, agg$contrast), function(s) {
-    t_ci <- function(x) {
-      n <- length(x)
-      if (n < 2L) return(c(mean = mean(x), lo = NA_real_, hi = NA_real_))
-      m <- mean(x); se <- sd(x) / sqrt(n)
-      crit <- qt(0.975, df = n - 1L)
-      c(mean = m, lo = m - crit * se, hi = m + crit * se)
+  key <- match(intervals$scenario_id, scenario_grid$scenario_id)
+  if (anyNA(key)) {
+    stop("intervals contain scenarios absent from scenario_grid", call. = FALSE)
+  }
+  intervals$censoring_rate <- scenario_grid$censoring_rate[key]
+  intervals$nonlinearity_level <- scenario_grid$nonlinearity_level[key]
+  levels_nl <- unique(scenario_grid$nonlinearity_level)
+
+  marginal <- function(s, col) {
+    cells <- split(s[[col]], s$censoring_rate)
+    cell_means <- vapply(cells, mean, numeric(1))
+    reps <- vapply(cells, length, integer(1))
+    resid <- unlist(lapply(cells, function(x) x - mean(x)), use.names = FALSE)
+    df <- length(resid) - length(cells)
+    est <- mean(cell_means)
+    if (df < 1L) {
+      return(list(mean = est, se = NA_real_, lo = NA_real_, hi = NA_real_,
+                  p = NA_real_, df = df))
     }
-    a <- t_ci(s$auc_diff); b <- t_ci(s$brier_diff)
+    s2 <- sum(resid^2) / df
+    se <- sqrt(s2 * sum(1 / reps) / length(cells)^2)
+    crit <- qt(0.975, df = df)
+    list(
+      mean = est, se = se,
+      lo = est - crit * se, hi = est + crit * se,
+      p = 2 * stats::pt(-abs(est / se), df = df), df = df
+    )
+  }
+
+  combos <- unique(intervals[, c("contrast", "horizon", "nonlinearity_level")])
+  rows <- lapply(seq_len(nrow(combos)), function(i) {
+    s <- intervals[
+      intervals$contrast == combos$contrast[i] &
+        intervals$horizon == combos$horizon[i] &
+        intervals$nonlinearity_level == combos$nonlinearity_level[i], ]
+    a <- marginal(s, "auc_diff")
+    b <- marginal(s, "brier_diff")
+    wins <- sum(s$auc_diff > 0); losses <- sum(s$auc_diff < 0)
+    sign_p <- if (wins + losses > 0L) {
+      stats::binom.test(wins, wins + losses, 0.5)$p.value
+    } else NA_real_
     data.frame(
-      contrast = s$contrast[1], n_scenarios = nrow(s),
-      auc_mean = a[["mean"]], auc_lo = a[["lo"]], auc_hi = a[["hi"]],
-      brier_mean = b[["mean"]], brier_lo = b[["lo"]], brier_hi = b[["hi"]],
+      contrast = combos$contrast[i],
+      horizon = combos$horizon[i],
+      nonlinearity_level = combos$nonlinearity_level[i],
+      n_cells = length(unique(s$censoring_rate)),
+      n_units = nrow(s),
+      auc_mean = a$mean, auc_se = a$se, auc_lo = a$lo, auc_hi = a$hi,
+      auc_p = a$p,
+      auc_wins = wins, auc_sign_p = sign_p,
+      brier_mean = b$mean, brier_se = b$se, brier_lo = b$lo,
+      brier_hi = b$hi, brier_p = b$p,
       stringsAsFactors = FALSE
     )
-  }))
+  })
+  out <- do.call(rbind, rows)
+  out$auc_p_holm <- ave(
+    out$auc_p, out$horizon,
+    FUN = function(p) stats::p.adjust(p, method = "holm")
+  )
+  out$brier_p_holm <- ave(
+    out$brier_p, out$horizon,
+    FUN = function(p) stats::p.adjust(p, method = "holm")
+  )
+  out$nonlinearity_level <- factor(out$nonlinearity_level, levels = levels_nl)
+  out <- out[order(out$contrast, out$horizon, out$nonlinearity_level), ]
+  out$nonlinearity_level <- as.character(out$nonlinearity_level)
+  rownames(out) <- NULL
+  out
+}
+
+# Achieved minimum detectable effects (issue #6.2): from the pooled
+# within-cell replicate SD of each contrast, the marginal-mean SE
+# and MDE at 80% power (two-sided alpha 0.05) for the replicated
+# design. Retrospective power for the single-seed v2 design is not
+# computable (no replicates); this is the design's achieved MDE.
+power_mde_table <- function(intervals, scenario_grid) {
+  fs <- factorial_summary(intervals, scenario_grid)
+  crit <- stats::qt(0.975, df = fs$n_units - fs$n_cells) +
+    stats::qt(0.80, df = fs$n_units - fs$n_cells)
+  # rep_sd: recover from se = sd * sqrt(mean(1/R_c))/C, balanced here
+  # (equal reps per cell in make_scenario_grid): sd = se * sqrt(n_units).
+  data.frame(
+    contrast = fs$contrast,
+    horizon = fs$horizon,
+    nonlinearity_level = fs$nonlinearity_level,
+    n_units = fs$n_units,
+    rep_sd_auc = fs$auc_se * sqrt(fs$n_units),
+    se_auc = fs$auc_se,
+    mde80_auc = crit * fs$auc_se,
+    stringsAsFactors = FALSE
+  )
 }
 
 # Prespecified contrasts: (model_a, variant_a) - (model_b, variant_b).

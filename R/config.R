@@ -24,7 +24,11 @@ get_plan_params <- function() {
     grace_days_options = c(15L, 30L, 45L, 60L),
 
     # Simulation scale and scenario grid (PLAN.md: "Scale & grid")
-    n_loans_per_scenario = 20000L,
+    # Issue #6: Monte Carlo replication -- n_replicates independent
+    # seeds per censoring x nonlinearity cell (90 scenario-replicates
+    # of 10,000 loans; was 9 scenarios x 20,000 with one seed per cell).
+    n_loans_per_scenario = 10000L,
+    n_replicates = 10L,
     censoring_rates = c(0.10, 0.30, 0.60),
     nonlinearity_levels = c("none", "moderate", "strong"),
 
@@ -163,15 +167,22 @@ validate_plan_params <- function(params) {
 }
 
 make_scenario_grid <- function(params) {
+  n_replicates <- params$n_replicates
+  if (is.null(n_replicates) || length(n_replicates) != 1L ||
+      !is.finite(n_replicates) || n_replicates < 1L) {
+    stop("n_replicates must be a single positive integer", call. = FALSE)
+  }
   grid <- expand.grid(
     censoring_rate = params$censoring_rates,
     nonlinearity_level = params$nonlinearity_levels,
+    replicate_id = seq_len(n_replicates),
     stringsAsFactors = FALSE
   )
   grid <- grid[
     order(
       grid$censoring_rate,
-      match(grid$nonlinearity_level, params$nonlinearity_levels)
+      match(grid$nonlinearity_level, params$nonlinearity_levels),
+      grid$replicate_id
     ),
     ,
     drop = FALSE
@@ -180,12 +191,14 @@ make_scenario_grid <- function(params) {
 
   data.frame(
     scenario_id = sprintf(
-      "c%02d_%s",
+      "c%02d_%s_r%02d",
       round(grid$censoring_rate * 100),
-      grid$nonlinearity_level
+      grid$nonlinearity_level,
+      grid$replicate_id
     ),
     censoring_rate = grid$censoring_rate,
     nonlinearity_level = grid$nonlinearity_level,
+    replicate_id = grid$replicate_id,
     seed = params$base_seed + seq_len(nrow(grid)) - 1L,
     stringsAsFactors = FALSE
   )

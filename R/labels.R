@@ -85,7 +85,7 @@ combine_binary_datasets <- function(branch_list, scenario_grid, params) {
   }, character(1))
   expected_keys <- sprintf("%s|%d|%s", expected$scenario_id, expected$horizon, expected$variant)
   if (length(branch_list) != nrow(expected) || !setequal(keys, expected_keys)) {
-    stop("expected ", nrow(expected), " binary branches (9 scenarios x ",
+    stop("expected ", nrow(expected), " binary branches (scenarios x ",
          length(params$horizons), " horizons x 2 variants), got ",
          length(branch_list), " with mismatched keys", call. = FALSE)
   }
