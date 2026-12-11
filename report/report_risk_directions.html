@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Risk directions: theory vs simulated data (Phase A)</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="report_risk_directions_files/libs/clipboard/clipboard.min.js"></script>
+<script src="report_risk_directions_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="report_risk_directions_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="report_risk_directions_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="report_risk_directions_files/libs/quarto-html/popper.min.js"></script>
+<script src="report_risk_directions_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="report_risk_directions_files/libs/quarto-html/anchor.min.js"></script>
+<link href="report_risk_directions_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="report_risk_directions_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="report_risk_directions_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="report_risk_directions_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="report_risk_directions_files/libs/bootstrap/bootstrap-943e08653f4bd8ac7ab9292bfc489267.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Risk directions: theory vs simulated data (Phase A)</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="risk-directions-is-the-designed-theory-in-the-data" class="level1">
+<h1>Risk directions: is the designed theory in the data?</h1>
+<p>Every number below is computed from the <code>simulated_all</code> target (latent, pre-calendar-censoring draws) and every designed parameter is read from <code>plan_params</code>, so this report verifies the <em>current</em> DGP (v3) as configured — not a restatement of the plan. Checks are restricted to combinations the DGP explicitly designs: the seven single-feature hazard loadings, the three interaction flags, the three prepayment loadings, and the vintage drift. No other feature pairs are crossed.</p>
+<p>Outcome definitions used throughout:</p>
+<ul>
+<li><strong>Net default by 36</strong> (<code>default_net36</code>): the latent default time falls within 36 months and within the contract term, ignoring prepayment competition. This is the quantity the hazard theory below is about.</li>
+<li><strong>Crude default by 36</strong>: latent outcome is a default observed by month 36 (prepayment before default removes the loan from the crude count).</li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>params <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(plan_params)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>sim <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(simulated_all)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Loans checked: %d across %d scenario-replicates</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>            <span class="fu">nrow</span>(sim), <span class="fu">length</span>(<span class="fu">unique</span>(sim<span class="sc">$</span>scenario_id))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Loans checked: 900000 across 90 scenario-replicates</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>log_amount_limit <span class="ot">&lt;-</span> <span class="fu">log</span>(sim<span class="sc">$</span>amount_limit)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>log_credit_card_spend <span class="ot">&lt;-</span> <span class="fu">log</span>(sim<span class="sc">$</span>credit_card_spend)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>default_net36 <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  sim<span class="sc">$</span>event_time_raw_cont <span class="sc">&lt;=</span> <span class="dv">36</span> <span class="sc">&amp;</span> sim<span class="sc">$</span>event_time_raw_cont <span class="sc">&lt;=</span> sim<span class="sc">$</span>installments</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>default_crude36 <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  sim<span class="sc">$</span>outcome_status_latent <span class="sc">==</span> <span class="st">"default"</span> <span class="sc">&amp;</span> sim<span class="sc">$</span>outcome_time_latent <span class="sc">&lt;=</span> <span class="dv">36</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>prepaid_latent <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(sim<span class="sc">$</span>outcome_status_latent <span class="sc">==</span> <span class="st">"prepaid"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="designed-single-feature-directions" class="level2">
+<h2 class="anchored" data-anchor-id="designed-single-feature-directions">1. Designed single-feature directions</h2>
+<p>The DGP hazard is log-linear in the seven features below (<code>params$eta_coefs</code>, on centred/scaled terms; signs shown). Theory predicts the empirical default gradient across each feature’s range has the same sign.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>feat_defs <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature =</span> <span class="fu">c</span>(<span class="st">"utilization_ratio"</span>, <span class="st">"log_amount_limit"</span>, <span class="st">"installments"</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>              <span class="st">"grace_days"</span>, <span class="st">"bureau_score"</span>, <span class="st">"int_rate"</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>              <span class="st">"log_credit_card_spend"</span>),</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">coef_name =</span> <span class="fu">c</span>(<span class="st">"utilization"</span>, <span class="st">"log_amount_limit"</span>, <span class="st">"installments"</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>                <span class="st">"grace_days"</span>, <span class="st">"bureau_score"</span>, <span class="st">"int_rate"</span>, <span class="st">"log_card_spend"</span>),</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>feat_defs<span class="sc">$</span>coef <span class="ot">&lt;-</span> <span class="fu">vapply</span>(feat_defs<span class="sc">$</span>coef_name,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>                         <span class="cf">function</span>(nm) params<span class="sc">$</span>eta_coefs[[nm]], <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>feat_defs<span class="sc">$</span>expected <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(feat_defs<span class="sc">$</span>coef <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="st">"+"</span>, <span class="st">"-"</span>)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>band_rate <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y, xnew) {</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="co"># mean y in bottom vs top quintile (continuous) or lowest vs highest</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="co"># observed level (few distinct values, e.g. installments/grace)</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  ux <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(x))</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(ux) <span class="sc">&lt;=</span> <span class="dv">8</span>L) {</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    lo <span class="ot">&lt;-</span> ux[<span class="dv">1</span>]; hi <span class="ot">&lt;-</span> ux[<span class="fu">length</span>(ux)]</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">c</span>(<span class="at">low =</span> <span class="fu">mean</span>(y[x <span class="sc">==</span> lo]), <span class="at">high =</span> <span class="fu">mean</span>(y[x <span class="sc">==</span> hi]))</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    q <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">quantile</span>(x, <span class="fu">c</span>(<span class="fl">0.2</span>, <span class="fl">0.8</span>), <span class="at">names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">c</span>(<span class="at">low =</span> <span class="fu">mean</span>(y[x <span class="sc">&lt;=</span> q[<span class="dv">1</span>]]), <span class="at">high =</span> <span class="fu">mean</span>(y[x <span class="sc">&gt;=</span> q[<span class="dv">2</span>]]))</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>rows <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(feat_defs)), <span class="cf">function</span>(i) {</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>  f <span class="ot">&lt;-</span> feat_defs<span class="sc">$</span>feature[i]</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> sim[[f]]</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>  b_all <span class="ot">&lt;-</span> <span class="fu">band_rate</span>(x, sim<span class="sc">$</span>default_net36, <span class="cn">NULL</span>)</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>  b_none <span class="ot">&lt;-</span> <span class="fu">band_rate</span>(x[sim<span class="sc">$</span>nonlinearity_level <span class="sc">==</span> <span class="st">"none"</span>],</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>                      sim<span class="sc">$</span>default_net36[sim<span class="sc">$</span>nonlinearity_level <span class="sc">==</span> <span class="st">"none"</span>], <span class="cn">NULL</span>)</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">feature =</span> f,</span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>    <span class="at">coef =</span> feat_defs<span class="sc">$</span>coef[i],</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">expected =</span> feat_defs<span class="sc">$</span>expected[i],</span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">rate_low_pooled =</span> b_all[[<span class="st">"low"</span>]],</span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">rate_high_pooled =</span> b_all[[<span class="st">"high"</span>]],</span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">gradient_pooled =</span> b_all[[<span class="st">"high"</span>]] <span class="sc">-</span> b_all[[<span class="st">"low"</span>]],</span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">gradient_none =</span> b_none[[<span class="st">"high"</span>]] <span class="sc">-</span> b_none[[<span class="st">"low"</span>]],</span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>    <span class="at">spearman_none =</span> stats<span class="sc">::</span><span class="fu">cor</span>(</span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>      x[sim<span class="sc">$</span>nonlinearity_level <span class="sc">==</span> <span class="st">"none"</span>],</span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>      sim<span class="sc">$</span>default_net36[sim<span class="sc">$</span>nonlinearity_level <span class="sc">==</span> <span class="st">"none"</span>],</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>      <span class="at">method =</span> <span class="st">"spearman"</span>),</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>    <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>feat_tbl <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, rows)</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>feat_tbl<span class="sc">$</span>sign_match_pooled <span class="ot">&lt;-</span> <span class="fu">sign</span>(feat_tbl<span class="sc">$</span>gradient_pooled) <span class="sc">==</span> <span class="fu">sign</span>(feat_tbl<span class="sc">$</span>coef)</span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>feat_tbl<span class="sc">$</span>sign_match_none <span class="ot">&lt;-</span> <span class="fu">sign</span>(feat_tbl<span class="sc">$</span>gradient_none) <span class="sc">==</span> <span class="fu">sign</span>(feat_tbl<span class="sc">$</span>coef)</span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(feat_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Single-feature direction check: net default-by-36 gradient (top vs bottom band), pooled and at nonlinearity = none"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Single-feature direction check: net default-by-36 gradient (top vs bottom band), pooled and at nonlinearity = none</caption>
+<colgroup>
+<col style="width: 14%">
+<col style="width: 4%">
+<col style="width: 6%">
+<col style="width: 10%">
+<col style="width: 11%">
+<col style="width: 10%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 12%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">feature</th>
+<th style="text-align: right;">coef</th>
+<th style="text-align: left;">expected</th>
+<th style="text-align: right;">rate_low_pooled</th>
+<th style="text-align: right;">rate_high_pooled</th>
+<th style="text-align: right;">gradient_pooled</th>
+<th style="text-align: right;">gradient_none</th>
+<th style="text-align: right;">spearman_none</th>
+<th style="text-align: left;">sign_match_pooled</th>
+<th style="text-align: left;">sign_match_none</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">utilization_ratio</td>
+<td style="text-align: right;">1.400</td>
+<td style="text-align: left;">+</td>
+<td style="text-align: right;">0.0819</td>
+<td style="text-align: right;">0.6885</td>
+<td style="text-align: right;">0.6067</td>
+<td style="text-align: right;">0.5421</td>
+<td style="text-align: right;">0.4179</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">log_amount_limit</td>
+<td style="text-align: right;">-0.300</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: right;">0.5878</td>
+<td style="text-align: right;">0.1332</td>
+<td style="text-align: right;">-0.4546</td>
+<td style="text-align: right;">-0.4269</td>
+<td style="text-align: right;">-0.3246</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">installments</td>
+<td style="text-align: right;">0.015</td>
+<td style="text-align: left;">+</td>
+<td style="text-align: right;">0.0917</td>
+<td style="text-align: right;">0.5904</td>
+<td style="text-align: right;">0.4987</td>
+<td style="text-align: right;">0.4841</td>
+<td style="text-align: right;">0.3973</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">grace_days</td>
+<td style="text-align: right;">0.012</td>
+<td style="text-align: left;">+</td>
+<td style="text-align: right;">0.1786</td>
+<td style="text-align: right;">0.5683</td>
+<td style="text-align: right;">0.3897</td>
+<td style="text-align: right;">0.3350</td>
+<td style="text-align: right;">0.2587</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bureau_score</td>
+<td style="text-align: right;">-0.250</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: right;">0.6621</td>
+<td style="text-align: right;">0.1014</td>
+<td style="text-align: right;">-0.5608</td>
+<td style="text-align: right;">-0.4872</td>
+<td style="text-align: right;">-0.3720</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">int_rate</td>
+<td style="text-align: right;">0.025</td>
+<td style="text-align: left;">+</td>
+<td style="text-align: right;">0.0860</td>
+<td style="text-align: right;">0.6860</td>
+<td style="text-align: right;">0.6000</td>
+<td style="text-align: right;">0.5355</td>
+<td style="text-align: right;">0.4093</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">log_credit_card_spend</td>
+<td style="text-align: right;">0.150</td>
+<td style="text-align: left;">+</td>
+<td style="text-align: right;">0.1319</td>
+<td style="text-align: right;">0.5882</td>
+<td style="text-align: right;">0.4563</td>
+<td style="text-align: right;">0.4173</td>
+<td style="text-align: right;">0.3164</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Sign matches: %d/7 pooled, %d/7 at nonlinearity = none</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>            <span class="fu">sum</span>(feat_tbl<span class="sc">$</span>sign_match_pooled), <span class="fu">sum</span>(feat_tbl<span class="sc">$</span>sign_match_none)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Sign matches: 7/7 pooled, 7/7 at nonlinearity = none</code></pre>
+</div>
+</div>
+<p>Reading: a checker that fails here means generation and hazard disagree (the audit concern in <code>docs/risk_directions.md</code>). Note these are marginal gradients — features are correlated through the latent risk, so magnitudes mix direct and indirect paths; the <em>sign</em> is the designed prediction. The joint (conditional) coefficient recovery is the Methodology report’s parameter-recovery section.</p>
+</section>
+<section id="designed-interactions-only-the-three-planted-flags" class="level2">
+<h2 class="anchored" data-anchor-id="designed-interactions-only-the-three-planted-flags">2. Designed interactions (only the three planted flags)</h2>
+<p>Flags exactly as coded in <code>R/simulate.R</code>:</p>
+<ol type="1">
+<li><code>utilization &gt; 0.9 &amp; grace_days &gt;= 45</code></li>
+<li><code>bureau_score &lt; 620 &amp; utilization &gt; 0.75</code></li>
+<li><code>0.4 &lt;= utilization &lt;= 0.7 &amp; bureau_score &lt; 680 &amp; grace_days &gt;= 45</code> (the mid-risk “reordering” channel, DGP v3)</li>
+</ol>
+<p>The log-hazard boost gamma is 0 / 0.8 / 1.6 at none / moderate / strong. Flagged loans are riskier even at <code>none</code> (their linear terms already point that way), so the interaction-attributable excess is the difference-in-differences: (flagged − unflagged gap at level) minus (gap at <code>none</code>). Theory: diff-in-diff ≈ 0 at <code>none</code>, positive and growing at moderate/strong, for each flag separately and for their union.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>flag1 <span class="ot">&lt;-</span> sim<span class="sc">$</span>utilization_ratio <span class="sc">&gt;</span> <span class="fl">0.9</span> <span class="sc">&amp;</span> sim<span class="sc">$</span>grace_days <span class="sc">&gt;=</span> <span class="dv">45</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>flag2 <span class="ot">&lt;-</span> sim<span class="sc">$</span>bureau_score <span class="sc">&lt;</span> <span class="dv">620</span> <span class="sc">&amp;</span> sim<span class="sc">$</span>utilization_ratio <span class="sc">&gt;</span> <span class="fl">0.75</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>flag3 <span class="ot">&lt;-</span> sim<span class="sc">$</span>utilization_ratio <span class="sc">&gt;=</span> <span class="fl">0.4</span> <span class="sc">&amp;</span> sim<span class="sc">$</span>utilization_ratio <span class="sc">&lt;=</span> <span class="fl">0.7</span> <span class="sc">&amp;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  sim<span class="sc">$</span>bureau_score <span class="sc">&lt;</span> <span class="dv">680</span> <span class="sc">&amp;</span> sim<span class="sc">$</span>grace_days <span class="sc">&gt;=</span> <span class="dv">45</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>flag_any <span class="ot">&lt;-</span> sim<span class="sc">$</span>flag1 <span class="sc">|</span> sim<span class="sc">$</span>flag2 <span class="sc">|</span> sim<span class="sc">$</span>flag3</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>flag_tbl <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">"flag1"</span>, <span class="st">"flag2"</span>, <span class="st">"flag3"</span>, <span class="st">"flag_any"</span>), <span class="cf">function</span>(fl) {</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">c</span>(<span class="st">"none"</span>, <span class="st">"moderate"</span>, <span class="st">"strong"</span>), <span class="cf">function</span>(lv) {</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>      s <span class="ot">&lt;-</span> sim[sim<span class="sc">$</span>nonlinearity_level <span class="sc">==</span> lv, ]</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>      g <span class="ot">&lt;-</span> s[[fl]]</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        <span class="at">flag =</span> fl, <span class="at">level =</span> lv, <span class="at">share_flagged =</span> <span class="fu">mean</span>(g),</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">rate_flagged =</span> <span class="fu">mean</span>(s<span class="sc">$</span>default_net36[g]),</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">rate_unflagged =</span> <span class="fu">mean</span>(s<span class="sc">$</span>default_net36[<span class="sc">!</span>g]),</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">crude_flagged =</span> <span class="fu">mean</span>(s<span class="sc">$</span>default_crude36[g]),</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        <span class="at">crude_unflagged =</span> <span class="fu">mean</span>(s<span class="sc">$</span>default_crude36[<span class="sc">!</span>g]),</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    }))</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>flag_tbl<span class="sc">$</span>gap_net <span class="ot">&lt;-</span> flag_tbl<span class="sc">$</span>rate_flagged <span class="sc">-</span> flag_tbl<span class="sc">$</span>rate_unflagged</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>base_gap <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">setNames</span>(flag_tbl<span class="sc">$</span>gap_net[flag_tbl<span class="sc">$</span>level <span class="sc">==</span> <span class="st">"none"</span>],</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>                            flag_tbl<span class="sc">$</span>flag[flag_tbl<span class="sc">$</span>level <span class="sc">==</span> <span class="st">"none"</span>])</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>flag_tbl<span class="sc">$</span>diff_in_diff <span class="ot">&lt;-</span> flag_tbl<span class="sc">$</span>gap_net <span class="sc">-</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>  base_gap[flag_tbl<span class="sc">$</span>flag]</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(flag_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Designed interaction flags: net default-by-36 rates by nonlinearity level, with diff-in-diff vs none"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Designed interaction flags: net default-by-36 rates by nonlinearity level, with diff-in-diff vs none</caption>
+<colgroup>
+<col style="width: 8%">
+<col style="width: 8%">
+<col style="width: 12%">
+<col style="width: 11%">
+<col style="width: 13%">
+<col style="width: 12%">
+<col style="width: 14%">
+<col style="width: 7%">
+<col style="width: 11%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">flag</th>
+<th style="text-align: left;">level</th>
+<th style="text-align: right;">share_flagged</th>
+<th style="text-align: right;">rate_flagged</th>
+<th style="text-align: right;">rate_unflagged</th>
+<th style="text-align: right;">crude_flagged</th>
+<th style="text-align: right;">crude_unflagged</th>
+<th style="text-align: right;">gap_net</th>
+<th style="text-align: right;">diff_in_diff</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">flag1</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: right;">0.0761</td>
+<td style="text-align: right;">0.7469</td>
+<td style="text-align: right;">0.2719</td>
+<td style="text-align: right;">0.6125</td>
+<td style="text-align: right;">0.2061</td>
+<td style="text-align: right;">0.4750</td>
+<td style="text-align: right;">0.0000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">flag1</td>
+<td style="text-align: left;">moderate</td>
+<td style="text-align: right;">0.0762</td>
+<td style="text-align: right;">0.8972</td>
+<td style="text-align: right;">0.2911</td>
+<td style="text-align: right;">0.7672</td>
+<td style="text-align: right;">0.2219</td>
+<td style="text-align: right;">0.6060</td>
+<td style="text-align: right;">0.1310</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">flag1</td>
+<td style="text-align: left;">strong</td>
+<td style="text-align: right;">0.0767</td>
+<td style="text-align: right;">0.9657</td>
+<td style="text-align: right;">0.3053</td>
+<td style="text-align: right;">0.8770</td>
+<td style="text-align: right;">0.2343</td>
+<td style="text-align: right;">0.6604</td>
+<td style="text-align: right;">0.1853</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">flag2</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: right;">0.0575</td>
+<td style="text-align: right;">0.7584</td>
+<td style="text-align: right;">0.2805</td>
+<td style="text-align: right;">0.6267</td>
+<td style="text-align: right;">0.2132</td>
+<td style="text-align: right;">0.4779</td>
+<td style="text-align: right;">0.0000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">flag2</td>
+<td style="text-align: left;">moderate</td>
+<td style="text-align: right;">0.0575</td>
+<td style="text-align: right;">0.9131</td>
+<td style="text-align: right;">0.3022</td>
+<td style="text-align: right;">0.7918</td>
+<td style="text-align: right;">0.2313</td>
+<td style="text-align: right;">0.6109</td>
+<td style="text-align: right;">0.1330</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">flag2</td>
+<td style="text-align: left;">strong</td>
+<td style="text-align: right;">0.0579</td>
+<td style="text-align: right;">0.9743</td>
+<td style="text-align: right;">0.3180</td>
+<td style="text-align: right;">0.8879</td>
+<td style="text-align: right;">0.2465</td>
+<td style="text-align: right;">0.6563</td>
+<td style="text-align: right;">0.1784</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">flag3</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: right;">0.0554</td>
+<td style="text-align: right;">0.4541</td>
+<td style="text-align: right;">0.2994</td>
+<td style="text-align: right;">0.3467</td>
+<td style="text-align: right;">0.2306</td>
+<td style="text-align: right;">0.1547</td>
+<td style="text-align: right;">0.0000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">flag3</td>
+<td style="text-align: left;">moderate</td>
+<td style="text-align: right;">0.0554</td>
+<td style="text-align: right;">0.6739</td>
+<td style="text-align: right;">0.3176</td>
+<td style="text-align: right;">0.5351</td>
+<td style="text-align: right;">0.2476</td>
+<td style="text-align: right;">0.3563</td>
+<td style="text-align: right;">0.2017</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">flag3</td>
+<td style="text-align: left;">strong</td>
+<td style="text-align: right;">0.0555</td>
+<td style="text-align: right;">0.8522</td>
+<td style="text-align: right;">0.3268</td>
+<td style="text-align: right;">0.7052</td>
+<td style="text-align: right;">0.2589</td>
+<td style="text-align: right;">0.5254</td>
+<td style="text-align: right;">0.3707</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">flag_any</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: right;">0.1610</td>
+<td style="text-align: right;">0.6331</td>
+<td style="text-align: right;">0.2456</td>
+<td style="text-align: right;">0.5091</td>
+<td style="text-align: right;">0.1848</td>
+<td style="text-align: right;">0.3875</td>
+<td style="text-align: right;">0.0000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">flag_any</td>
+<td style="text-align: left;">moderate</td>
+<td style="text-align: right;">0.1615</td>
+<td style="text-align: right;">0.8169</td>
+<td style="text-align: right;">0.2450</td>
+<td style="text-align: right;">0.6838</td>
+<td style="text-align: right;">0.1826</td>
+<td style="text-align: right;">0.5719</td>
+<td style="text-align: right;">0.1844</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">flag_any</td>
+<td style="text-align: left;">strong</td>
+<td style="text-align: right;">0.1623</td>
+<td style="text-align: right;">0.9262</td>
+<td style="text-align: right;">0.2455</td>
+<td style="text-align: right;">0.8160</td>
+<td style="text-align: right;">0.1805</td>
+<td style="text-align: right;">0.6807</td>
+<td style="text-align: right;">0.2932</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="covariate-dependent-prepayment-designed-signs-only" class="level2">
+<h2 class="anchored" data-anchor-id="covariate-dependent-prepayment-designed-signs-only">3. Covariate-dependent prepayment (designed signs only)</h2>
+<p>Per-loan prepayment hazard multiplier: <code>exp(0.045*(int_rate-12) - 0.6*(utilization-0.5) + 0.0025*(bureau-680))</code> (<code>params$prepay_coefs</code>). The designed signs are <em>conditional</em> loadings, so the confirming check is a regression of <code>log(prepayment_rate)</code> on the three features (with scenario intercepts absorbing the calibrated base rates): coefficients must recover the designed values. A marginal tercile gradient of the realized prepaid share is reported alongside — and for <code>int_rate</code> it reverses sign, as it should: high-rate borrowers are high-latent-risk (higher utilization, lower bureau, higher default hazard), which lowers both their prepayment multiplier through the other two terms and their chance of prepaying before defaulting. Marginal reversal with conditional recovery is the signature of confounding by latent risk, not a design error.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>tercile_gradient <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y, group) {</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># average over groups of (top-tercile mean - bottom-tercile mean)</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  diffs <span class="ot">&lt;-</span> <span class="fu">vapply</span>(<span class="fu">sort</span>(<span class="fu">unique</span>(group)), <span class="cf">function</span>(gr) {</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    idx <span class="ot">&lt;-</span> group <span class="sc">==</span> gr</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    q <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">quantile</span>(x[idx], <span class="fu">c</span>(<span class="dv">1</span><span class="sc">/</span><span class="dv">3</span>, <span class="dv">2</span><span class="sc">/</span><span class="dv">3</span>), <span class="at">names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mean</span>(y[idx][x[idx] <span class="sc">&gt;=</span> q[<span class="dv">2</span>]]) <span class="sc">-</span> <span class="fu">mean</span>(y[idx][x[idx] <span class="sc">&lt;=</span> q[<span class="dv">1</span>]])</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  }, <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mean</span>(diffs)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>prepay_feats <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature =</span> <span class="fu">c</span>(<span class="st">"int_rate"</span>, <span class="st">"bureau_score"</span>, <span class="st">"utilization_ratio"</span>),</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">coef_name =</span> <span class="fu">c</span>(<span class="st">"int_rate"</span>, <span class="st">"bureau_score"</span>, <span class="st">"utilization"</span>),</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>prepay_tbl <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(prepay_feats)), <span class="cf">function</span>(i) {</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  f <span class="ot">&lt;-</span> prepay_feats<span class="sc">$</span>feature[i]</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">feature =</span> f,</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">coef =</span> params<span class="sc">$</span>prepay_coefs[[prepay_feats<span class="sc">$</span>coef_name[i]]],</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">prepaid_gradient =</span> <span class="fu">tercile_gradient</span>(sim[[f]], sim<span class="sc">$</span>prepaid_latent,</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>                                         sim<span class="sc">$</span>censoring_rate),</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">rate_correlation =</span> stats<span class="sc">::</span><span class="fu">cor</span>(sim[[f]], sim<span class="sc">$</span>prepayment_rate,</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>                                  <span class="at">method =</span> <span class="st">"spearman"</span>),</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>prepay_tbl<span class="sc">$</span>sign_match <span class="ot">&lt;-</span> <span class="fu">sign</span>(prepay_tbl<span class="sc">$</span>prepaid_gradient) <span class="sc">==</span></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sign</span>(prepay_tbl<span class="sc">$</span>coef)</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(prepay_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Prepayment descriptive: marginal latent prepaid-share gradient (top vs bottom tercile, averaged within censoring scenarios) — int_rate reverses marginally (see text)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Prepayment descriptive: marginal latent prepaid-share gradient (top vs bottom tercile, averaged within censoring scenarios) — int_rate reverses marginally (see text)</caption>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 11%">
+<col style="width: 23%">
+<col style="width: 23%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">feature</th>
+<th style="text-align: right;">coef</th>
+<th style="text-align: right;">prepaid_gradient</th>
+<th style="text-align: right;">rate_correlation</th>
+<th style="text-align: left;">sign_match</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">int_rate</td>
+<td style="text-align: right;">0.0450</td>
+<td style="text-align: right;">-0.0851</td>
+<td style="text-align: right;">-0.1179</td>
+<td style="text-align: left;">FALSE</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bureau_score</td>
+<td style="text-align: right;">0.0025</td>
+<td style="text-align: right;">0.1205</td>
+<td style="text-align: right;">0.2312</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">utilization_ratio</td>
+<td style="text-align: right;">-0.6000</td>
+<td style="text-align: right;">-0.1371</td>
+<td style="text-align: right;">-0.2620</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Conditional check (the designed estimand): log prepayment_rate is</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># exactly linear in the three features plus a per-scenario base-rate</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># intercept, so OLS must recover params$prepay_coefs.</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>cond_fit <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">lm</span>(</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">log</span>(prepayment_rate) <span class="sc">~</span> int_rate <span class="sc">+</span> utilization_ratio <span class="sc">+</span> bureau_score <span class="sc">+</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">factor</span>(censoring_rate),</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> sim</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>cond_tbl <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature =</span> <span class="fu">c</span>(<span class="st">"int_rate"</span>, <span class="st">"utilization_ratio"</span>, <span class="st">"bureau_score"</span>),</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">designed =</span> <span class="fu">c</span>(params<span class="sc">$</span>prepay_coefs<span class="sc">$</span>int_rate,</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>               params<span class="sc">$</span>prepay_coefs<span class="sc">$</span>utilization,</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>               params<span class="sc">$</span>prepay_coefs<span class="sc">$</span>bureau_score),</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">estimated =</span> <span class="fu">unname</span>(stats<span class="sc">::</span><span class="fu">coef</span>(cond_fit)[</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">c</span>(<span class="st">"int_rate"</span>, <span class="st">"utilization_ratio"</span>, <span class="st">"bureau_score"</span>)]),</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>cond_tbl<span class="sc">$</span>sign_match <span class="ot">&lt;-</span> <span class="fu">sign</span>(cond_tbl<span class="sc">$</span>estimated) <span class="sc">==</span> <span class="fu">sign</span>(cond_tbl<span class="sc">$</span>designed)</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(cond_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Prepayment conditional check: lm(log(prepayment_rate) ~ features + scenario) vs designed loadings"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Prepayment conditional check: lm(log(prepayment_rate) ~ features + scenario) vs designed loadings</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">feature</th>
+<th style="text-align: right;">designed</th>
+<th style="text-align: right;">estimated</th>
+<th style="text-align: left;">sign_match</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">int_rate</td>
+<td style="text-align: right;">0.0450</td>
+<td style="text-align: right;">0.0450</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">utilization_ratio</td>
+<td style="text-align: right;">-0.6000</td>
+<td style="text-align: right;">-0.5998</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bureau_score</td>
+<td style="text-align: right;">0.0025</td>
+<td style="text-align: right;">0.0025</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="vintage-drift" class="level2">
+<h2 class="anchored" data-anchor-id="vintage-drift">4. Vintage drift</h2>
+<p>Designed: exogenous log-hazard term <code>0.3 * ((origination_month - 24.5) / 24)</code> — later vintages are riskier at equal covariates (not a model feature). Check: net default-by-36 rate by origination tertile, pooled.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>month_tertile <span class="ot">&lt;-</span> <span class="fu">cut</span>(sim<span class="sc">$</span>origination_month,</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>                        <span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">16</span>, <span class="dv">32</span>, <span class="dv">48</span>),</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>                        <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"1-16"</span>, <span class="st">"17-32"</span>, <span class="st">"33-48"</span>))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>vint_tbl <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(default_net36 <span class="sc">~</span> month_tertile, <span class="at">data =</span> sim, mean)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(vint_tbl)[<span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="st">"rate_default_net36"</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(vint_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Vintage drift check: net default-by-36 rate by origination-month tertile"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Vintage drift check: net default-by-36 rate by origination-month tertile</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">month_tertile</th>
+<th style="text-align: right;">rate_default_net36</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1-16</td>
+<td style="text-align: right;">0.2990</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">17-32</td>
+<td style="text-align: right;">0.3322</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">33-48</td>
+<td style="text-align: right;">0.3703</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Spearman(origination_month, default_net36) = %.4f (designed coef %+.2f)</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>            stats<span class="sc">::</span><span class="fu">cor</span>(sim<span class="sc">$</span>origination_month, sim<span class="sc">$</span>default_net36,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>                       <span class="at">method =</span> <span class="st">"spearman"</span>),</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>            params<span class="sc">$</span>vintage_drift_coef))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Spearman(origination_month, default_net36) = 0.0655 (designed coef +0.30)</code></pre>
+</div>
+</div>
+</section>
+<section id="verdict" class="level2">
+<h2 class="anchored" data-anchor-id="verdict">Verdict</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>checks <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">check =</span> <span class="fu">c</span>(</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sprintf</span>(<span class="st">"Single-feature gradient signs (%d/7 pooled)"</span>,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>            <span class="fu">sum</span>(feat_tbl<span class="sc">$</span>sign_match_pooled)),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sprintf</span>(<span class="st">"Single-feature gradient signs at none (%d/7)"</span>,</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>            <span class="fu">sum</span>(feat_tbl<span class="sc">$</span>sign_match_none)),</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sprintf</span>(<span class="st">"Interaction diff-in-diff at strong &gt; 0 for all flags (%s)"</span>,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>            <span class="fu">all</span>(flag_tbl<span class="sc">$</span>diff_in_diff[flag_tbl<span class="sc">$</span>level <span class="sc">==</span> <span class="st">"strong"</span>] <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)),</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sprintf</span>(<span class="st">"Interaction diff-in-diff moderate &lt;= strong for all flags (%s)"</span>,</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>            <span class="fu">all</span>(<span class="fu">tapply</span>(flag_tbl<span class="sc">$</span>diff_in_diff, flag_tbl<span class="sc">$</span>flag, <span class="cf">function</span>(d) d[<span class="dv">2</span>] <span class="sc">&lt;=</span> d[<span class="dv">3</span>]))),</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sprintf</span>(<span class="st">"Prepayment conditional loading signs (%d/3; marginal int_rate reversal expected, see section 3)"</span>,</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>            <span class="fu">sum</span>(cond_tbl<span class="sc">$</span>sign_match)),</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sprintf</span>(<span class="st">"Vintage tertile gradient increasing (%s)"</span>,</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>            vint_tbl<span class="sc">$</span>rate_default_net36[<span class="dv">3</span>] <span class="sc">&gt;</span> vint_tbl<span class="sc">$</span>rate_default_net36[<span class="dv">1</span>])</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(checks, <span class="at">caption =</span> <span class="st">"Risk-direction checks summary"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Risk-direction checks summary</caption>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">check</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Single-feature gradient signs (7/7 pooled)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Single-feature gradient signs at none (7/7)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Interaction diff-in-diff at strong &gt; 0 for all flags (TRUE)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Interaction diff-in-diff moderate &lt;= strong for all flags (TRUE)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Prepayment conditional loading signs (3/3; marginal int_rate reversal expected, see section 3)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Vintage tertile gradient increasing (TRUE)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Caveats: (1) single-feature checks are marginal — generation and hazard signs agreeing is the pass criterion, not magnitude attribution; (2) diff-in-diff at <code>none</code> is zero by construction of the estimand (gamma = 0 there), and serves as the baseline that removes the flags’ linear-part riskiness; (3) this report verifies the <em>latent</em> DGP only — calendar censoring, labels and model behaviour are covered by the EDA, training/evaluation and methodology reports. <code>docs/risk_directions.md</code> (videomaker hand-off) predates DGP v3 (two flags, no prepayment/vintage design) and should be read alongside section 2–4 above for the current design.</p>
+</section>
+<section id="provenance" class="level2">
+<h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, <span class="fu">git_commit_hash</span>(), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Git commit: e0605e88b235504f1a0dac1613b49427371dccd5 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>R version 4.5.3 (2026-03-11 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26300)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_United Kingdom.utf8 
+[2] LC_CTYPE=English_United Kingdom.utf8   
+[3] LC_MONETARY=English_United Kingdom.utf8
+[4] LC_NUMERIC=C                           
+[5] LC_TIME=English_United Kingdom.utf8    
+
+time zone: America/Sao_Paulo
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+ [1] vctrs_0.7.3         cli_3.6.6           knitr_1.52         
+ [4] rlang_1.3.0         xfun_0.62           otel_0.3.0         
+ [7] processx_3.10.0     targets_1.12.1      jsonlite_2.0.0     
+[10] data.table_1.18.6.1 glue_1.8.1          prettyunits_1.2.0  
+[13] backports_1.5.1     htmltools_0.5.9     ps_1.9.3           
+[16] rmarkdown_2.32      tibble_3.3.1        evaluate_1.0.5     
+[19] base64url_1.4       fastmap_1.2.0       yaml_2.3.12        
+[22] lifecycle_1.0.5     compiler_4.5.3      codetools_0.2-20   
+[25] igraph_2.3.4        htmlwidgets_1.6.4   pkgconfig_2.0.3    
+[28] digest_0.6.39       R6_2.6.1            tidyselect_1.2.1   
+[31] pillar_1.11.1       callr_3.8.0         magrittr_2.0.5     
+[34] withr_3.0.3         tools_4.5.3         secretbase_1.3.1   </code></pre>
+</div>
+</div>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
