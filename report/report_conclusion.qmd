@@ -291,10 +291,6 @@ strong framing conclusions.
 ## Provenance
 
 ```{r}
-commit <- tryCatch(
-  system("git rev-parse HEAD", intern = TRUE, stderr = FALSE),
-  error = function(e) "unknown (not a git checkout)"
-)
-cat("Git commit:", commit, "\n")
+cat("Git commit:", git_commit_hash(), "\n")
 print(sessionInfo())
 ```

@@ -70,14 +70,8 @@ $\lfloor\text{cap} - m - \text{grace\_days}/30\rfloor$ — shown below
 at grace = 45 days (the range across grace values is at most 1 month):
 
 ```{r}
-m <- c(1, 12, 24, 36, 37, 48)
-follow <- data.frame(
-  origination_month = m,
-  cohort = ifelse(m %in% params$train_months, "train", "test"),
-  training_followup_g45 = pmax(0, floor(params$train_cutoff - m - 45 / 30)),
-  evaluation_followup_g45 = pmax(0, floor(params$obs_end_date - m - 45 / 30))
-)
-knitr::kable(follow, caption = "Grace-adjusted follow-up (grace=45d example) by origination month")
+knitr::kable(followup_table(params),
+             caption = "Grace-adjusted follow-up (grace=45d example) by origination month")
 ```
 
 Month-48 test originations have **zero** training follow-up (all such
@@ -202,10 +196,6 @@ knitr::kable(oracle_preview, digits = 3,
 ## Provenance
 
 ```{r}
-commit <- tryCatch(
-  system("git rev-parse HEAD", intern = TRUE, stderr = FALSE),
-  error = function(e) "unknown (not a git checkout)"
-)
-cat("Git commit:", commit, "\n")
+cat("Git commit:", git_commit_hash(), "\n")
 print(sessionInfo())
 ```

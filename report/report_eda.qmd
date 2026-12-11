@@ -241,22 +241,18 @@ What differs by view is follow-up, i.e. how much of each loan's latent
 outcome is visible:
 
 ```{r}
-m <- c(1, 12, 24, 36, 37, 48)
-follow <- data.frame(
-  origination_month = m,
-  cohort = ifelse(m %in% params$train_months, "train", "test"),
-  training_followup_at_48 = params$train_cutoff - m,
-  grading_followup_at_84 = params$obs_end_date - m
-)
-knitr::kable(follow,
-             caption = "Follow-up by origination month: training view (48) vs grading view (84)")
+knitr::kable(followup_table(params),
+             caption = "Grace-adjusted follow-up (grace=45d example) by origination month: training view (48) vs grading view (84)")
 ```
 
 The training view (`train_cutoff = 48`) is deliberately unseasoned for
-recent vintages; the evaluation view (`obs_end_date = 84`) guarantees
-the last test vintage (`84 − 48 = 36` months) covers the maximum
-horizon. The generator retains latent uncensored event/prepayment
-times precisely so Step 3's adapter can derive both views without
+recent vintages; the evaluation view (`obs_end_date = 84`) gives the
+last test vintage 34–35 months of grading follow-up depending on
+grace days — just short of the 36-month maximum horizon, so h=36
+ground truth for the final vintages is snapshot-censored for events
+completing in month 36 (see the training/evaluation report). The
+generator retains latent uncensored event/prepayment times
+precisely so Step 3's adapter can derive both views without
 post-48 leakage into training.
 
 ## 7. Caveats
@@ -276,10 +272,6 @@ post-48 leakage into training.
 ## Provenance
 
 ```{r}
-commit <- tryCatch(
-  system("git rev-parse HEAD", intern = TRUE, stderr = FALSE),
-  error = function(e) "unknown (not a git checkout)"
-)
-cat("Git commit:", commit, "\n")
+cat("Git commit:", git_commit_hash(), "\n")
 print(sessionInfo())
 ```
