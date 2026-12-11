@@ -302,6 +302,12 @@ list(
     intervals_table,
     compute_sim_intervals(all_predictions, evaluation_test_all, plan_params)
   ),
+  # Achieved MDEs from replicate variation (issue #6.2); used by the
+  # methodology report's power section.
+  tar_target(
+    mde_table,
+    power_mde_table(intervals_table, scenario_grid)
+  ),
 
   # --- Step 9b: parameter-recovery / mechanism diagnostics (issue #7) -----
   # Diagnostic refits on DGP-scaled covariates (training split only);

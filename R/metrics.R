@@ -418,9 +418,10 @@ compute_metrics <- function(predictions, evaluation_test, scenario_grid, params)
   out
 }
 
-# Paired DeLong/Brier intervals per scenario x horizon for the
-# prespecified contrasts (R/intervals.R). Loan-level SEs within
-# scenario; scenario_cluster_summary() aggregates across scenarios.
+# Paired DeLong/Brier intervals per scenario-replicate x horizon
+# for the prespecified contrasts (R/intervals.R). Loan-level SEs
+# within replicate; factorial_summary() aggregates over replicates
+# and cells (issue #6).
 compute_sim_intervals <- function(predictions, evaluation_test, params) {
   contrasts <- interval_contrasts()
   scenarios <- sort(unique(evaluation_test$scenario_id))

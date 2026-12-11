@@ -161,7 +161,7 @@ fit_prepay_recovery <- function(training_train, params) {
 # (cloglog) baseline estimator given eta (R/breslow.R). Compare both
 # tie treatments for beta, and the resulting baselines.
 ties_diagnostic_tables <- function(training_train, params,
-                                   scenario_id = "c30_none") {
+                                   scenario_id = "c30_none_r01") {
   branches <- if (is.data.frame(training_train)) list(training_train) else training_train
   train_data <- NULL
   for (br in branches) {

@@ -22,7 +22,7 @@ params <- targets::tar_read(plan_params)
 grid <- targets::tar_read(scenario_grid)
 sim <- targets::tar_read(simulated_all)
 
-knitr::kable(grid, caption = "Scenario grid (9 branches, seeded per row)")
+knitr::kable(grid, caption = "Scenario grid (90 branches: 9 cells x 10 seeds, seeded per row)")
 cat(sprintf("Total simulated loans: %d (%d per scenario)\n",
             nrow(sim), params$n_loans_per_scenario))
 ```

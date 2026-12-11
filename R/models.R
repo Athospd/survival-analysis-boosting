@@ -46,8 +46,21 @@ auc_rank <- function(y, score) {
   (sum(rank(score)[pos]) - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)
 }
 
+# Contiguous origination-month blocks (issue #6.4): tuning folds are
+# consecutive vintage blocks, mimicking the forward-in-time OOT
+# deployment regime. Previously folds were interleaved
+# ((month - 1) %% n_folds) + 1, mixing early/late vintages in every
+# fold while label rates vary strongly by vintage.
 make_group_folds <- function(origination_month, n_folds = 3L) {
-  ((origination_month - 1L) %% n_folds) + 1L
+  months <- sort(unique(origination_month))
+  if (length(months) < n_folds) {
+    stop("fewer distinct origination months than CV folds", call. = FALSE)
+  }
+  fold_of <- pmin(
+    n_folds,
+    ceiling(seq_along(months) * n_folds / length(months))
+  )
+  fold_of[match(origination_month, months)]
 }
 
 xgb_tune_grid <- function() {
