@@ -3740,74 +3740,67 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="calendar-design-two-observation-windows">6. Calendar design: two observation windows</h2>
 <p>Originations span months 1–48 (train cohorts 1–36, test cohorts 37–48). What differs by view is follow-up, i.e.&nbsp;how much of each loan’s latent outcome is visible:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">12</span>, <span class="dv">24</span>, <span class="dv">36</span>, <span class="dv">37</span>, <span class="dv">48</span>)</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>follow <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">origination_month =</span> m,</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">cohort =</span> <span class="fu">ifelse</span>(m <span class="sc">%in%</span> params<span class="sc">$</span>train_months, <span class="st">"train"</span>, <span class="st">"test"</span>),</span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">training_followup_at_48 =</span> params<span class="sc">$</span>train_cutoff <span class="sc">-</span> m,</span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">grading_followup_at_84 =</span> params<span class="sc">$</span>obs_end_date <span class="sc">-</span> m</span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(follow,</span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Follow-up by origination month: training view (48) vs grading view (84)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">followup_table</span>(params),</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Grace-adjusted follow-up (grace=45d example) by origination month: training view (48) vs grading view (84)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Follow-up by origination month: training view (48) vs grading view (84)</caption>
+<caption>Grace-adjusted follow-up (grace=45d example) by origination month: training view (48) vs grading view (84)</caption>
 <colgroup>
 <col style="width: 25%">
 <col style="width: 9%">
+<col style="width: 30%">
 <col style="width: 33%">
-<col style="width: 31%">
 </colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: right;">origination_month</th>
 <th style="text-align: left;">cohort</th>
-<th style="text-align: right;">training_followup_at_48</th>
-<th style="text-align: right;">grading_followup_at_84</th>
+<th style="text-align: right;">training_followup_g45</th>
+<th style="text-align: right;">evaluation_followup_g45</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: right;">1</td>
 <td style="text-align: left;">train</td>
-<td style="text-align: right;">47</td>
-<td style="text-align: right;">83</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">81</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">12</td>
 <td style="text-align: left;">train</td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">72</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">70</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">24</td>
 <td style="text-align: left;">train</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">60</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">58</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">36</td>
 <td style="text-align: left;">train</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">48</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">46</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">37</td>
 <td style="text-align: left;">test</td>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">47</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">45</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">48</td>
 <td style="text-align: left;">test</td>
 <td style="text-align: right;">0</td>
-<td style="text-align: right;">36</td>
+<td style="text-align: right;">34</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>The training view (<code>train_cutoff = 48</code>) is deliberately unseasoned for recent vintages; the evaluation view (<code>obs_end_date = 84</code>) guarantees the last test vintage (<code>84 − 48 = 36</code> months) covers the maximum horizon. The generator retains latent uncensored event/prepayment times precisely so Step 3’s adapter can derive both views without post-48 leakage into training.</p>
+<p>The training view (<code>train_cutoff = 48</code>) is deliberately unseasoned for recent vintages; the evaluation view (<code>obs_end_date = 84</code>) gives the last test vintage 34–35 months of grading follow-up depending on grace days — just short of the 36-month maximum horizon, so h=36 ground truth for the final vintages is snapshot-censored for events completing in month 36 (see the training/evaluation report). The generator retains latent uncensored event/prepayment times precisely so Step 3’s adapter can derive both views without post-48 leakage into training.</p>
 </section>
 <section id="caveats" class="level2">
 <h2 class="anchored" data-anchor-id="caveats">7. Caveats</h2>
@@ -3820,13 +3813,9 @@ window.Quarto = {
 <section id="provenance" class="level2">
 <h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>commit <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">system</span>(<span class="st">"git rev-parse HEAD"</span>, <span class="at">intern =</span> <span class="cn">TRUE</span>, <span class="at">stderr =</span> <span class="cn">FALSE</span>),</span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">error =</span> <span class="cf">function</span>(e) <span class="st">"unknown (not a git checkout)"</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, commit, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, <span class="fu">git_commit_hash</span>(), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Git commit: unknown (not a git checkout) </code></pre>
+<pre><code>Git commit: 6c8e32fcf89d7c83d811b9e3b661d299d265791f </code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">

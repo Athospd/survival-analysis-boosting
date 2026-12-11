@@ -1,6 +1,26 @@
 # Presentation summaries for the simulated data (Phase A Step 2 output).
 # Used by report/report_eda.qmd; pure functions over simulated_all.
 
+# Grace-adjusted follow-up by origination month (issue #14): the
+# single source for the follow-up tables in report_eda.qmd and
+# report_training_evaluation.qmd, mirroring the adapter's
+# grace-adjusted floored follow-up (R/adapt.R). Shown at the
+# grace = 45d example; across grace options (15-60d) values differ
+# by at most 1 month.
+followup_table <- function(params, months = c(1, 12, 24, 36, 37, 48),
+                           grace_days = 45) {
+  data.frame(
+    origination_month = months,
+    cohort = ifelse(months %in% params$train_months, "train", "test"),
+    training_followup_g45 = pmax(
+      0L, floor(params$train_cutoff - months - grace_days / 30)
+    ),
+    evaluation_followup_g45 = pmax(
+      0L, floor(params$obs_end_date - months - grace_days / 30)
+    )
+  )
+}
+
 scenario_outcome_table <- function(sim, grid) {
   rows <- lapply(seq_len(nrow(grid)), function(i) {
     s <- sim[sim$scenario_id == grid$scenario_id[i], ]
