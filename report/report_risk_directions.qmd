@@ -1,0 +1,299 @@
+---
+title: "Risk directions: theory vs simulated data (Phase A)"
+format: html
+execute:
+  warning: false
+  message: false
+---
+
+# Risk directions: is the designed theory in the data?
+
+Every number below is computed from the `simulated_all` target
+(latent, pre-calendar-censoring draws) and every designed parameter
+is read from `plan_params`, so this report verifies the *current*
+DGP (v3) as configured — not a restatement of the plan. Checks are
+restricted to combinations the DGP explicitly designs: the seven
+single-feature hazard loadings, the three interaction flags, the
+three prepayment loadings, and the vintage drift. No other feature
+pairs are crossed.
+
+Outcome definitions used throughout:
+
+- **Net default by 36** (`default_net36`): the latent default time
+  falls within 36 months and within the contract term, ignoring
+  prepayment competition. This is the quantity the hazard theory
+  below is about.
+- **Crude default by 36**: latent outcome is a default observed by
+  month 36 (prepayment before default removes the loan from the
+  crude count).
+
+```{r}
+targets::tar_source()
+
+params <- targets::tar_read(plan_params)
+sim <- targets::tar_read(simulated_all)
+cat(sprintf("Loans checked: %d across %d scenario-replicates\n",
+            nrow(sim), length(unique(sim$scenario_id))))
+
+sim$log_amount_limit <- log(sim$amount_limit)
+sim$log_credit_card_spend <- log(sim$credit_card_spend)
+sim$default_net36 <- as.integer(
+  sim$event_time_raw_cont <= 36 & sim$event_time_raw_cont <= sim$installments
+)
+sim$default_crude36 <- as.integer(
+  sim$outcome_status_latent == "default" & sim$outcome_time_latent <= 36
+)
+sim$prepaid_latent <- as.integer(sim$outcome_status_latent == "prepaid")
+```
+
+## 1. Designed single-feature directions
+
+The DGP hazard is log-linear in the seven features below
+(`params$eta_coefs`, on centred/scaled terms; signs shown). Theory
+predicts the empirical default gradient across each feature's range
+has the same sign.
+
+```{r}
+feat_defs <- data.frame(
+  feature = c("utilization_ratio", "log_amount_limit", "installments",
+              "grace_days", "bureau_score", "int_rate",
+              "log_credit_card_spend"),
+  coef_name = c("utilization", "log_amount_limit", "installments",
+                "grace_days", "bureau_score", "int_rate", "log_card_spend"),
+  stringsAsFactors = FALSE
+)
+feat_defs$coef <- vapply(feat_defs$coef_name,
+                         function(nm) params$eta_coefs[[nm]], numeric(1))
+feat_defs$expected <- ifelse(feat_defs$coef > 0, "+", "-")
+
+band_rate <- function(x, y, xnew) {
+  # mean y in bottom vs top quintile (continuous) or lowest vs highest
+  # observed level (few distinct values, e.g. installments/grace)
+  ux <- sort(unique(x))
+  if (length(ux) <= 8L) {
+    lo <- ux[1]; hi <- ux[length(ux)]
+    c(low = mean(y[x == lo]), high = mean(y[x == hi]))
+  } else {
+    q <- stats::quantile(x, c(0.2, 0.8), names = FALSE)
+    c(low = mean(y[x <= q[1]]), high = mean(y[x >= q[2]]))
+  }
+}
+
+rows <- lapply(seq_len(nrow(feat_defs)), function(i) {
+  f <- feat_defs$feature[i]
+  x <- sim[[f]]
+  b_all <- band_rate(x, sim$default_net36, NULL)
+  b_none <- band_rate(x[sim$nonlinearity_level == "none"],
+                      sim$default_net36[sim$nonlinearity_level == "none"], NULL)
+  data.frame(
+    feature = f,
+    coef = feat_defs$coef[i],
+    expected = feat_defs$expected[i],
+    rate_low_pooled = b_all[["low"]],
+    rate_high_pooled = b_all[["high"]],
+    gradient_pooled = b_all[["high"]] - b_all[["low"]],
+    gradient_none = b_none[["high"]] - b_none[["low"]],
+    spearman_none = stats::cor(
+      x[sim$nonlinearity_level == "none"],
+      sim$default_net36[sim$nonlinearity_level == "none"],
+      method = "spearman"),
+    stringsAsFactors = FALSE
+  )
+})
+feat_tbl <- do.call(rbind, rows)
+feat_tbl$sign_match_pooled <- sign(feat_tbl$gradient_pooled) == sign(feat_tbl$coef)
+feat_tbl$sign_match_none <- sign(feat_tbl$gradient_none) == sign(feat_tbl$coef)
+knitr::kable(feat_tbl, digits = 4,
+             caption = "Single-feature direction check: net default-by-36 gradient (top vs bottom band), pooled and at nonlinearity = none")
+cat(sprintf("Sign matches: %d/7 pooled, %d/7 at nonlinearity = none\n",
+            sum(feat_tbl$sign_match_pooled), sum(feat_tbl$sign_match_none)))
+```
+
+Reading: a checker that fails here means generation and hazard
+disagree (the audit concern in `docs/risk_directions.md`). Note
+these are marginal gradients — features are correlated through the
+latent risk, so magnitudes mix direct and indirect paths; the
+*sign* is the designed prediction. The joint (conditional)
+coefficient recovery is the Methodology report's parameter-recovery
+section.
+
+## 2. Designed interactions (only the three planted flags)
+
+Flags exactly as coded in `R/simulate.R`:
+
+1. `utilization > 0.9 & grace_days >= 45`
+2. `bureau_score < 620 & utilization > 0.75`
+3. `0.4 <= utilization <= 0.7 & bureau_score < 680 & grace_days >= 45`
+   (the mid-risk "reordering" channel, DGP v3)
+
+The log-hazard boost gamma is 0 / 0.8 / 1.6 at none / moderate /
+strong. Flagged loans are riskier even at `none` (their linear terms
+already point that way), so the interaction-attributable excess is
+the difference-in-differences: (flagged − unflagged gap at level)
+minus (gap at `none`). Theory: diff-in-diff ≈ 0 at `none`, positive
+and growing at moderate/strong, for each flag separately and for
+their union.
+
+```{r}
+sim$flag1 <- sim$utilization_ratio > 0.9 & sim$grace_days >= 45
+sim$flag2 <- sim$bureau_score < 620 & sim$utilization_ratio > 0.75
+sim$flag3 <- sim$utilization_ratio >= 0.4 & sim$utilization_ratio <= 0.7 &
+  sim$bureau_score < 680 & sim$grace_days >= 45
+sim$flag_any <- sim$flag1 | sim$flag2 | sim$flag3
+
+flag_tbl <- do.call(rbind, lapply(
+  c("flag1", "flag2", "flag3", "flag_any"), function(fl) {
+    do.call(rbind, lapply(c("none", "moderate", "strong"), function(lv) {
+      s <- sim[sim$nonlinearity_level == lv, ]
+      g <- s[[fl]]
+      data.frame(
+        flag = fl, level = lv, share_flagged = mean(g),
+        rate_flagged = mean(s$default_net36[g]),
+        rate_unflagged = mean(s$default_net36[!g]),
+        crude_flagged = mean(s$default_crude36[g]),
+        crude_unflagged = mean(s$default_crude36[!g]),
+        stringsAsFactors = FALSE
+      )
+    }))
+  }))
+flag_tbl$gap_net <- flag_tbl$rate_flagged - flag_tbl$rate_unflagged
+base_gap <- stats::setNames(flag_tbl$gap_net[flag_tbl$level == "none"],
+                            flag_tbl$flag[flag_tbl$level == "none"])
+flag_tbl$diff_in_diff <- flag_tbl$gap_net -
+  base_gap[flag_tbl$flag]
+knitr::kable(flag_tbl, digits = 4,
+             caption = "Designed interaction flags: net default-by-36 rates by nonlinearity level, with diff-in-diff vs none")
+```
+
+## 3. Covariate-dependent prepayment (designed signs only)
+
+Per-loan prepayment hazard multiplier:
+`exp(0.045*(int_rate-12) - 0.6*(utilization-0.5) + 0.0025*(bureau-680))`
+(`params$prepay_coefs`). The designed signs are *conditional*
+loadings, so the confirming check is a regression of
+`log(prepayment_rate)` on the three features (with scenario
+intercepts absorbing the calibrated base rates): coefficients must
+recover the designed values. A marginal tercile gradient of the
+realized prepaid share is reported alongside — and for `int_rate`
+it reverses sign, as it should: high-rate borrowers are
+high-latent-risk (higher utilization, lower bureau, higher default
+hazard), which lowers both their prepayment multiplier through the
+other two terms and their chance of prepaying before defaulting.
+Marginal reversal with conditional recovery is the signature of
+confounding by latent risk, not a design error.
+
+```{r}
+tercile_gradient <- function(x, y, group) {
+  # average over groups of (top-tercile mean - bottom-tercile mean)
+  diffs <- vapply(sort(unique(group)), function(gr) {
+    idx <- group == gr
+    q <- stats::quantile(x[idx], c(1/3, 2/3), names = FALSE)
+    mean(y[idx][x[idx] >= q[2]]) - mean(y[idx][x[idx] <= q[1]])
+  }, numeric(1))
+  mean(diffs)
+}
+prepay_feats <- data.frame(
+  feature = c("int_rate", "bureau_score", "utilization_ratio"),
+  coef_name = c("int_rate", "bureau_score", "utilization"),
+  stringsAsFactors = FALSE
+)
+prepay_tbl <- do.call(rbind, lapply(seq_len(nrow(prepay_feats)), function(i) {
+  f <- prepay_feats$feature[i]
+  data.frame(
+    feature = f,
+    coef = params$prepay_coefs[[prepay_feats$coef_name[i]]],
+    prepaid_gradient = tercile_gradient(sim[[f]], sim$prepaid_latent,
+                                         sim$censoring_rate),
+    rate_correlation = stats::cor(sim[[f]], sim$prepayment_rate,
+                                  method = "spearman"),
+    stringsAsFactors = FALSE
+  )
+}))
+prepay_tbl$sign_match <- sign(prepay_tbl$prepaid_gradient) ==
+  sign(prepay_tbl$coef)
+knitr::kable(prepay_tbl, digits = 4,
+             caption = "Prepayment descriptive: marginal latent prepaid-share gradient (top vs bottom tercile, averaged within censoring scenarios) — int_rate reverses marginally (see text)")
+
+# Conditional check (the designed estimand): log prepayment_rate is
+# exactly linear in the three features plus a per-scenario base-rate
+# intercept, so OLS must recover params$prepay_coefs.
+cond_fit <- stats::lm(
+  log(prepayment_rate) ~ int_rate + utilization_ratio + bureau_score +
+    factor(censoring_rate),
+  data = sim
+)
+cond_tbl <- data.frame(
+  feature = c("int_rate", "utilization_ratio", "bureau_score"),
+  designed = c(params$prepay_coefs$int_rate,
+               params$prepay_coefs$utilization,
+               params$prepay_coefs$bureau_score),
+  estimated = unname(stats::coef(cond_fit)[
+    c("int_rate", "utilization_ratio", "bureau_score")]),
+  stringsAsFactors = FALSE
+)
+cond_tbl$sign_match <- sign(cond_tbl$estimated) == sign(cond_tbl$designed)
+knitr::kable(cond_tbl, digits = 4,
+             caption = "Prepayment conditional check: lm(log(prepayment_rate) ~ features + scenario) vs designed loadings")
+```
+
+## 4. Vintage drift
+
+Designed: exogenous log-hazard term
+`0.3 * ((origination_month - 24.5) / 24)` — later vintages are
+riskier at equal covariates (not a model feature). Check: net
+default-by-36 rate by origination tertile, pooled.
+
+```{r}
+sim$month_tertile <- cut(sim$origination_month,
+                        breaks = c(0, 16, 32, 48),
+                        labels = c("1-16", "17-32", "33-48"))
+vint_tbl <- aggregate(default_net36 ~ month_tertile, data = sim, mean)
+colnames(vint_tbl)[2] <- "rate_default_net36"
+knitr::kable(vint_tbl, digits = 4,
+             caption = "Vintage drift check: net default-by-36 rate by origination-month tertile")
+cat(sprintf("Spearman(origination_month, default_net36) = %.4f (designed coef %+.2f)\n",
+            stats::cor(sim$origination_month, sim$default_net36,
+                       method = "spearman"),
+            params$vintage_drift_coef))
+```
+
+## Verdict
+
+```{r}
+checks <- data.frame(
+  check = c(
+    sprintf("Single-feature gradient signs (%d/7 pooled)",
+            sum(feat_tbl$sign_match_pooled)),
+    sprintf("Single-feature gradient signs at none (%d/7)",
+            sum(feat_tbl$sign_match_none)),
+    sprintf("Interaction diff-in-diff at strong > 0 for all flags (%s)",
+            all(flag_tbl$diff_in_diff[flag_tbl$level == "strong"] > 0, na.rm = TRUE)),
+    sprintf("Interaction diff-in-diff moderate <= strong for all flags (%s)",
+            all(tapply(flag_tbl$diff_in_diff, flag_tbl$flag, function(d) d[2] <= d[3]))),
+    sprintf("Prepayment conditional loading signs (%d/3; marginal int_rate reversal expected, see section 3)",
+            sum(cond_tbl$sign_match)),
+    sprintf("Vintage tertile gradient increasing (%s)",
+            vint_tbl$rate_default_net36[3] > vint_tbl$rate_default_net36[1])
+  ),
+  stringsAsFactors = FALSE
+)
+knitr::kable(checks, caption = "Risk-direction checks summary")
+```
+
+Caveats: (1) single-feature checks are marginal — generation and
+hazard signs agreeing is the pass criterion, not magnitude
+attribution; (2) diff-in-diff at `none` is zero by construction of
+the estimand (gamma = 0 there), and serves as the baseline that
+removes the flags' linear-part riskiness; (3) this report verifies
+the *latent* DGP only — calendar censoring, labels and model
+behaviour are covered by the EDA, training/evaluation and
+methodology reports. `docs/risk_directions.md` (videomaker hand-off)
+predates DGP v3 (two flags, no prepayment/vintage design) and
+should be read alongside section 2–4 above for the current design.
+
+## Provenance
+
+```{r}
+cat("Git commit:", git_commit_hash(), "\n")
+print(sessionInfo())
+```
