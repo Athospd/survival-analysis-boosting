@@ -1,6 +1,11 @@
 ---
 title: "Risk directions: theory vs simulated data (Phase A)"
-format: html
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-title: "Contents"
+    code-fold: true
 execute:
   warning: false
   message: false

@@ -1,6 +1,11 @@
 ---
 title: "Training vs Evaluation Views (Month 48 / Month 84)"
-format: html
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-title: "Contents"
+    code-fold: true
 execute:
   warning: false
   message: false
