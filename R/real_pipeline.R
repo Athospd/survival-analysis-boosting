@@ -373,19 +373,43 @@ compute_real_intervals <- function(logistic_fits, xgboost_fits, coxph_prediction
     stop("unknown model in contrasts: ", model, call. = FALSE)
   }
   contrasts <- interval_contrasts()
-  rows <- do.call(rbind, lapply(seq_len(nrow(contrasts)), function(i) {
-    ct <- contrasts[i, ]
-    do.call(rbind, lapply(plan_params$horizons, function(h) {
-      y <- as.integer(evaluation_test$event_status == "default" &
-                        evaluation_test$event_time <= h)
-      iv <- paired_interval_numeric(
-        y,
-        get_prob(ct$model_a, ct$variant_a, h),
-        get_prob(ct$model_b, ct$variant_b, h)
-      )
+  combo_keys <- unique(c(
+    paste(contrasts$model_a, contrasts$variant_a),
+    paste(contrasts$model_b, contrasts$variant_b)
+  ))
+  rows <- do.call(rbind, lapply(seq_along(plan_params$horizons), function(hi) {
+    h <- plan_params$horizons[hi]
+    y <- as.integer(evaluation_test$event_status == "default" &
+                      evaluation_test$event_time <= h)
+    prob_of <- list()
+    for (ck in combo_keys) {
+      parts <- strsplit(ck, " ", fixed = TRUE)[[1]]
+      prob_of[[ck]] <- get_prob(parts[1], parts[2], h)
+    }
+    prob_mat <- do.call(cbind, prob_of)
+    # Paired loan bootstrap for KS (issue #27): one resample set per
+    # horizon, reused across contrasts.
+    boot <- ks_bootstrap(
+      y, prob_mat, B = 500L,
+      seed = plan_params$base_seed + hi
+    )
+    point_ks <- boot$point
+    names(point_ks) <- combo_keys
+    do.call(rbind, lapply(seq_len(nrow(contrasts)), function(i) {
+      ct <- contrasts[i, ]
+      ka <- paste(ct$model_a, ct$variant_a)
+      kb <- paste(ct$model_b, ct$variant_b)
+      iv <- paired_interval_numeric(y, prob_of[[ka]], prob_of[[kb]])
+      d_boot <- boot$boot[, ka] - boot$boot[, kb]
       data.frame(
         contrast = ct$contrast, horizon = h, n = length(y),
-        prevalence = mean(y), iv, stringsAsFactors = FALSE
+        prevalence = mean(y), iv,
+        ks_a = unname(point_ks[ka]), ks_b = unname(point_ks[kb]),
+        ks_diff = unname(point_ks[ka] - point_ks[kb]),
+        ks_se = stats::sd(d_boot, na.rm = TRUE),
+        ks_lo = unname(stats::quantile(d_boot, 0.025, na.rm = TRUE)),
+        ks_hi = unname(stats::quantile(d_boot, 0.975, na.rm = TRUE)),
+        stringsAsFactors = FALSE
       )
     }))
   }))

@@ -204,10 +204,22 @@ exclude zero — magnitudes, not just exclusion, carry the conclusion:
 
 ```{r}
 iv <- targets::tar_read(real_intervals_table)
-iv_tbl <- iv[, c("contrast", "horizon", "auc_diff", "auc_lo", "auc_hi",
-                 "brier_diff", "brier_lo", "brier_hi")]
+# Holm-adjusted p-values within each horizon x metric family
+# (issue #27 multiplicity policy; KS p-values use the bootstrap SE).
+iv$auc_p <- 2 * pnorm(-abs(iv$auc_diff / iv$auc_se))
+iv$brier_p <- 2 * pnorm(-abs(iv$brier_diff / iv$brier_se))
+iv$ks_p <- 2 * pnorm(-abs(iv$ks_diff / iv$ks_se))
+for (pc in c("auc_p", "brier_p", "ks_p")) {
+  iv[[paste0(pc, "_holm")]] <- ave(iv[[pc]], iv$horizon,
+                                   FUN = function(p) p.adjust(p, method = "holm"))
+}
+iv_tbl <- iv[, c("contrast", "horizon",
+                 "auc_diff", "auc_lo", "auc_hi", "auc_p_holm",
+                 "ks_diff", "ks_lo", "ks_hi", "ks_p_holm",
+                 "brier_diff", "brier_lo", "brier_hi", "brier_p_holm",
+                 "brier_wilcox_p")]
 knitr::kable(iv_tbl, digits = 4,
-             caption = "Paired AUC/Brier differences with 95% CIs (real data)")
+             caption = "Paired AUC/KS/Brier differences with 95% CIs and Holm-adjusted p-values (real data; KS CIs are paired loan-bootstrap)")
 ```
 
 The framing contrasts flip sign by horizon with intervals excluding
