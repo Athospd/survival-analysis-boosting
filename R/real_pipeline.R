@@ -272,10 +272,18 @@ predict_real_survival <- function(fit_result, sampled_train, test_data,
 }
 
 metric_group <- function(y, prob) {
+  cal <- calibration_stats(y, prob)
+  prevalence <- mean(y)
   data.frame(
-    n = length(y), prevalence = mean(y),
+    n = length(y), prevalence = prevalence,
+    mean_pred = mean(prob),
     auc = auc_rank(y, prob), ks = ks_statistic(y, prob),
-    brier = brier_score(y, prob)
+    brier = brier_score(y, prob),
+    brier_recal = cal$brier_recal,
+    null_brier = prevalence * (1 - prevalence),
+    log_loss = log_loss_score(y, prob),
+    calib_intercept = cal$calib_intercept,
+    calib_slope = cal$calib_slope
   )
 }
 

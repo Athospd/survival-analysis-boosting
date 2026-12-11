@@ -30,8 +30,10 @@ metrics$combo <- ifelse(metrics$variant == "n/a", metrics$model,
 ev_test <- targets::tar_read(real_test_evaluation)
 cat(sprintf("Test loans scored: %d | train cohorts: %d loans (200,000 sampled for fitting)\n",
             nrow(ev_test), targets::tar_read(real_train_training) |> nrow()))
-knitr::kable(metrics[, c("model", "variant", "horizon", "n", "prevalence", "auc", "ks", "brier")],
-             digits = 3, caption = "Real-data metrics (shared test population, Month-84-analogue truth)")
+knitr::kable(metrics[, c("model", "variant", "horizon", "n", "prevalence", "mean_pred",
+                         "auc", "ks", "brier", "brier_recal", "null_brier",
+                         "calib_intercept", "calib_slope")],
+             digits = 3, caption = "Real-data metrics incl. calibration diagnostics (issue #17; shared test population, Month-84-analogue truth)")
 ```
 
 ## Cohort outcome profile (evaluation view)
@@ -73,10 +75,56 @@ The pattern flips with horizon. At h=6 the binary models lead
 0.677). Pooled over horizons the six combos sit within 0.003 AUC of
 each other (0.705-0.708) — the framing effect is a *horizon* effect,
 not a blanket advantage. The exclude variant collapses at long
-horizons on both metrics (h=36 AUC 0.594-0.644, Brier 0.38-0.50):
-with training follow-up censored at Mar-2016, most late train
-cohorts cannot supply clean 36-month labels, and excluding the
-ambiguous remainder selects a badly biased training set.
+horizons — but the two metrics collapse for different reasons, and
+conflating them was the original Phase B reporting error (issue
+#17). On **AUC** the loss is real selection bias: h=36 AUC
+0.594–0.644 vs code0 0.677–0.683 (gap 0.04–0.08). On **raw Brier**
+the collapse (0.38–0.50 vs null Brier
+`r round(metrics$null_brier[metrics$horizon == 36][1], 4)`) is
+mostly base-rate miscalibration: exclude mean predictions at h=36
+are `r paste(round(range(metrics$mean_pred[metrics$variant == "exclude" & metrics$horizon == 36]), 3), collapse = "–")`
+against prevalence
+`r round(metrics$prevalence[metrics$horizon == 36][1], 3)`, and an
+intercept-only recalibration restores Brier to near/below the null
+(LR `r round(metrics$brier_recal[metrics$model == "logistic_regression" & metrics$variant == "exclude" & metrics$horizon == 36], 4)`,
+XGB `r round(metrics$brier_recal[metrics$model == "xgboost_binary" & metrics$variant == "exclude" & metrics$horizon == 36], 4)`
+vs null `r round(metrics$null_brier[metrics$horizon == 36][1], 4)`;
+calibration table below). With training follow-up censored at Mar-2016, most
+late train cohorts cannot supply clean 36-month labels; excluding
+the ambiguous remainder both shifts the prior and selects
+adversely on covariates — the AUC gap is the ranking evidence,
+the raw Brier gap mostly is not.
+
+## Calibration diagnostics (issue #17)
+
+Raw Brier conflates base-rate miscalibration with ranking loss.
+The table below separates them: `brier_recal` applies an
+intercept-only prior correction matching test prevalence (a
+diagnostic upper bound on deployable recalibration), and
+`null_brier` is the no-skill prevalence baseline. Read Brier
+rankings at h=36 from `brier_recal`, not raw Brier.
+
+```{r}
+cal_tab <- metrics[order(metrics$model, metrics$variant, metrics$horizon),
+                   c("model", "variant", "horizon", "prevalence", "mean_pred",
+                     "calib_intercept", "calib_slope", "brier", "brier_recal",
+                     "null_brier", "log_loss")]
+knitr::kable(cal_tab, digits = 3,
+             caption = "Calibration diagnostics by model x variant x horizon (real data)")
+```
+
+At h=36 the worst raw Brier (XGB-exclude,
+`r round(metrics$brier[metrics$model == "xgboost_binary" & metrics$variant == "exclude" & metrics$horizon == 36], 4)`
+vs null
+`r round(metrics$null_brier[metrics$horizon == 36][1], 4)`) collapses
+to `r round(metrics$brier_recal[metrics$model == "xgboost_binary" & metrics$variant == "exclude" & metrics$horizon == 36], 4)`
+after intercept recalibration — i.e. the exclude failure at long
+horizons is a calibration/prior failure layered on a real but
+smaller ranking loss (AUC above). Note also that code0 binary has
+essentially zero Brier skill at h=36 (Brier ≈ null Brier), so the
+whole h=36 raw-Brier column — including crude-vs-net differences
+of ~0.001 — is uninformative as an ordering; use AUC and
+recalibrated Brier there.
 
 ```{r}
 getm <- function(model, variant, h, col) {
@@ -101,22 +149,34 @@ The survival models above treat early payoff as censoring and estimate
 *net* default risk. The `*_crude` variants instead model default and
 prepayment as competing causes (cause-specific hazards combined via
 Aalen–Johansen into the crude cumulative incidence of default before
-prepayment/maturity). Empirically on real data they are a wash:
-pooled AUC 0.7039/0.7065 (crude CoxPH/XGB) vs 0.7054/0.7080 (net), and
-at h=36 Brier 0.1344/0.1341 (crude) vs 0.1339/0.1339 (net). Paired
-crude-vs-binary contrasts (`real_intervals_table`) mirror the net
-models' horizon flip: crude survival trails XGB-binary(code0) at
-h=6 (AUC −0.012/−0.006) and leads at h=36 (+0.009/+0.009, Brier
-−0.007 both), with CIs excluding zero at both ends — the
-horizon-dependent framing pattern is estimand-robust, not a
-net-risk artefact. Mean crude
-probabilities underpredict the observed default incidence at long
-horizons (next chunk), consistent with vintage drift in the
-cause-specific hazards estimated from ≤2014 cohorts — the theoretically
-cleaner estimand does not win here because the prepay process itself
-drifts across vintages. Rank ordering and calibration both end up
-within noise of the net-risk models; the exclude-binary collapse and
-the horizon-dependent framing pattern above are unchanged.
+prepayment/maturity). Empirically on real data they are a wash on
+pooled AUC (crude CoxPH/XGB
+`r round(mean(metrics$auc[metrics$model == "coxph_crude"]), 4)`/`r round(mean(metrics$auc[metrics$model == "xgboost_survival_crude"]), 4)`
+vs net
+`r round(mean(metrics$auc[metrics$model == "coxph"]), 4)`/`r round(mean(metrics$auc[metrics$model == "xgboost_survival"]), 4)`),
+and at h=36 their raw Briers (0.1344/0.1341 crude vs 0.1339/0.1339
+net) differ by ~0.0005 around a no-skill null of
+`r round(metrics$null_brier[metrics$horizon == 36][1], 4)` — that
+column cannot order them (see Calibration). Paired crude-vs-binary
+contrasts (`real_intervals_table`) mirror the net models' horizon
+flip: crude survival trails XGB-binary(code0) at h=6 (AUC
+−0.012/−0.006) and leads at h=36 (+0.009/+0.009, Brier −0.007 both),
+with CIs excluding zero at both ends — the horizon-dependent
+framing pattern is estimand-robust, not a net-risk artefact. Mean
+crude probabilities **systematically underpredict** observed
+default incidence at long horizons: at h=36 mean crude predictions
+are `r paste(round(metrics$mean_pred[metrics$model %in% c("coxph_crude", "xgboost_survival_crude") & metrics$horizon == 36], 4), collapse = "/")`
+vs prevalence
+`r round(metrics$prevalence[metrics$horizon == 36][1], 4)` — a ~20%
+relative shortfall that is dozens of standard errors at n≈555k,
+not noise (next chunk). This is consistent with vintage drift in
+the cause-specific hazards estimated from ≤2014 cohorts — the
+theoretically cleaner estimand does not win here because the
+prepay process itself drifts across vintages. Rank ordering is
+close to the net-risk models; calibration is systematically low,
+and the exclude-binary collapse (AUC-ranking loss plus prior
+shift, per the Calibration section) and the horizon-dependent
+framing pattern above are unchanged.
 
 ```{r}
 pc_crude <- targets::tar_read(real_predictions_coxph_crude)
@@ -158,7 +218,9 @@ slightly but significantly negative on both metrics at h>=12
 (AUC −0.001 to −0.002; Brier +0.0001 to +0.001): the competing-risks
 estimand correction does not pay off on this snapshot. Variant
 effects (code0 − exclude) dwarf everything at long horizons
-(AUC +0.039/+0.083, Brier −0.24/−0.35 at h=36). Caveat: loan-level
+(AUC +0.039/+0.083, Brier −0.24/−0.35 at h=36 — the Brier part is
+mostly the base-rate shift quantified in the Calibration section;
+the AUC part is the selection effect). Caveat: loan-level
 pairing ignores within-member/vintage clustering, so intervals are
 lower bounds on uncertainty; the sign flips above are large relative
 to their SEs and survive that caveat, small contrasts may not.
@@ -191,8 +253,9 @@ The late slice is not harder (AUCs are slightly *higher* — vintage
 mix dominates), but the ranking pattern is stable across slices:
 survival models lead at h=36 in both, binary models lead at h=12,
 and exclude-trained binary models are disastrous at h=36 in both
-(Brier 0.38-0.49). The long-horizon framing advantage is not a
-vintage artefact.
+(raw Brier 0.38-0.49 — mostly prior shift; recalibrated Brier
+≈0.14, with the AUC gap the real ranking loss). The long-horizon
+framing advantage is not a vintage artefact.
 
 ## Conclusion (real data)
 
@@ -212,16 +275,33 @@ Addressing the hypothesis `LR < XGB(binary) ?⋛? CoxPH < XGB(survival:cox)`:
   horizon*: binary ahead at 6m (+0.011), CoxPH ahead at 36m (+0.011).
   There is no horizon-free answer to "which dominates" on real data.
 - **Label construction matters more than either:** exclude-trained
-  binary models are catastrophically miscalibrated at long horizons
-  and lose 0.04-0.08 AUC; code0 is the only defensible binary branch
-  at h>=24 under this censoring design. This reproduces the
-  simulation's one robust finding, amplified.
+  binary models lose 0.04-0.08 AUC at long horizons *and* are
+  catastrophically miscalibrated there (h=36 mean prediction
+  `r paste(round(range(metrics$mean_pred[metrics$variant == "exclude" & metrics$horizon == 36]), 3), collapse = "–")`
+  vs prevalence
+  `r round(metrics$prevalence[metrics$horizon == 36][1], 3)`;
+  calibration intercept ≈ −2.1). The Brier collapse is mostly that
+  prior shift — intercept recalibration brings LR to
+  `r round(metrics$brier_recal[metrics$model == "logistic_regression" & metrics$variant == "exclude" & metrics$horizon == 36], 4)`
+  (below the null) though XGB-exclude remains above it at
+  `r round(metrics$brier_recal[metrics$model == "xgboost_binary" & metrics$variant == "exclude" & metrics$horizon == 36], 4)`
+  (its calibration slope is also badly off, −1.97/+0.24) — while
+  the AUC gap is the genuine selection effect on ranking. Code0 is
+  the only defensible binary branch at
+  h>=24 under this censoring design. This reproduces the
+  simulation's one robust finding, amplified, with the
+  calibration/ranking split now quantified rather than conflated
+  (issue #17).
 - **Competing risks:** crude-CIF variants (early payoff as a competing
-  cause rather than censoring) are empirically indistinguishable from
-  net-risk versions here — AUC −0.002, Brier +0.0004 at h=36 — despite
-  targeting the scored estimand, because cause-specific hazards drift
-  across vintages. They remain the cleaner estimand on real data where
-  prepayment is plainly informative censoring for net risk.
+  cause rather than censoring) are close to net-risk versions on
+  AUC here (h=36 crude-minus-net ≈ −0.002), but their mean
+  predictions systematically underpredict incidence at h=36
+  (`r paste(round(metrics$mean_pred[metrics$model %in% c("coxph_crude", "xgboost_survival_crude") & metrics$horizon == 36], 4), collapse = "/")`
+  vs prevalence
+  `r round(metrics$prevalence[metrics$horizon == 36][1], 4)`, ~20%
+  relative), because cause-specific hazards drift across vintages.
+  They remain the cleaner estimand on real data where prepayment is
+  plainly informative censoring for net risk.
 - **Caveats:** single real dataset (no scenario replication, no
   oracle ceiling); training subsampled to 200k loans; default timing
   approximated as `last_pymnt + 4` months (no charge-off date in
@@ -229,3 +309,10 @@ Addressing the hypothesis `LR < XGB(binary) ?⋛? CoxPH < XGB(survival:cox)`:
   on Brier, as in Phase A); Fully-Paid-vs-matured split is an
   adapter convention. Net-risk (IPCW) scoring remains the key
   missing comparison before strong framing claims.
+
+## Provenance
+
+```{r}
+cat("Git commit:", git_commit_hash(), "\n")
+print(sessionInfo())
+```
