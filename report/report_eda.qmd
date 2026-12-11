@@ -212,7 +212,7 @@ ggplot(outcomes, aes(scenario_id, default_share, fill = nonlinearity_level)) +
 
 ```{r}
 knitr::kable(interaction_table(sim, params), digits = 3,
-             caption = "Flagged (util>0.9 & grace>=45) vs not, by nonlinearity level")
+             caption = "Flagged (DGP interaction flag: any of the three clauses in Section 2) vs not, by nonlinearity level")
 ```
 
 Flagged loans are a small minority but carry much higher default

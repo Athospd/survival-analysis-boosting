@@ -29,7 +29,30 @@ mean_auc <- function(model, variant) {
   mean(metrics$auc[metrics$model == model & metrics$variant == variant])
 }
 pd <- paired_auc_differences(metrics, params)
-knitr::kable(pd, digits = 4, caption = "Paired AUC contrasts (36 scenario-horizon pairs each)")
+knitr::kable(pd, digits = 4, caption = paste0("Paired AUC contrasts (", pd$n_pairs[1], " scenario-replicate-horizon pairs each)"))
+mean_brier <- function(model, variant) {
+  mean(metrics$brier[metrics$model == model & metrics$variant == variant])
+}
+core_aucs <- sapply(
+  list(c("xgboost_binary", "code0"), c("logistic_regression", "code0"),
+       c("coxph", "n/a"), c("xgboost_survival", "n/a")),
+  function(p) mean_auc(p[1], p[2]))
+paired_vec <- function(ma, va, mb, vb) {
+  a <- metrics[metrics$model == ma & metrics$variant == va, ]
+  b <- metrics[metrics$model == mb & metrics$variant == vb, ]
+  b <- b[match(paste(a$scenario_id, a$horizon), paste(b$scenario_id, b$horizon)), ]
+  data.frame(diff = a$auc - b$auc, horizon = a$horizon,
+             nonlinearity_level = a$nonlinearity_level)
+}
+xgb_lr <- paired_vec("xgboost_binary", "code0", "logistic_regression", "code0")
+oracle_gap_h36 <- function(lv) {
+  z <- metrics[metrics$horizon == 36 & metrics$nonlinearity_level == lv, ]
+  fitted <- unique(z$combo[!z$model %in% c("oracle", "oracle_crude", "null", "flag_only")])
+  best_fit <- max(tapply(z$auc[z$combo %in% fitted], z$combo[z$combo %in% fitted], mean))
+  best_or <- max(mean(z$auc[z$model == "oracle"]), mean(z$auc[z$model == "oracle_crude"]))
+  best_or - best_fit
+}
+gaps_h36 <- sapply(c("none", "moderate", "strong"), oracle_gap_h36)
 ```
 
 ## Answer in one paragraph
@@ -39,18 +62,31 @@ ordering is not recovered**: pooled mean AUCs are XGBoost-binary
 (code0) `r round(mean_auc("xgboost_binary", "code0"), 4)`, LR (code0)
 `r round(mean_auc("logistic_regression", "code0"), 4)`, CoxPH
 `r round(mean_auc("coxph", "n/a"), 4)` and XGBoost-survival
-`r round(mean_auc("xgboost_survival", "n/a"), 4)` — all within 0.006
-of each other and of the (net-risk) oracle (0.8266); the crude-CIF
-variants sit at the top (0.8228/0.8238, below the crude-incidence
-oracle at 0.8302). Paired contrasts say the same pooled over
-horizons: net framing effects are slightly *negative*
-(CoxPH − LR = −0.0019; XGB-survival − XGB-binary = −0.0028), the
-algorithm effect within binary framing is ≈0 overall (−0.0002) and
-emerges at strong nonlinearity (+0.0068, vs −0.0058 at none). The
-headline cross-comparison (XGB-binary vs CoxPH) is +0.0018 pooled
-over horizons (SD 0.0082 across replicates, 219/360 wins), but the
-factorial rows resolve it by horizon: significantly positive at
-h=36 at every level, significantly negative at h=6 for
+`r round(mean_auc("xgboost_survival", "n/a"), 4)` — a range of just
+`r round(diff(range(core_aucs)), 4)` AUC; the (net-risk) oracle
+(`r round(mean_auc("oracle", "n/a"), 4)`) sits above them pooled,
+though the crude-CIF variants
+(`r round(mean_auc("coxph_crude", "n/a"), 4)`/`r round(mean_auc("xgboost_survival_crude", "n/a"), 4)`,
+below the crude-incidence oracle at
+`r round(mean_auc("oracle_crude", "n/a"), 4)`) exceed it at h=36.
+Paired contrasts say the same pooled over horizons: net framing
+effects are slightly *negative* (CoxPH − LR =
+`r round(pd$mean_diff[pd$contrast == "CoxPH - LR (code0)"], 4)`;
+XGB-survival − XGB-binary =
+`r round(pd$mean_diff[pd$contrast == "XGB survival - XGB binary (code0)"], 4)`),
+the algorithm effect within binary framing is ≈0 overall
+(`r round(pd$mean_diff[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)`)
+and emerges at strong nonlinearity
+(`r round(pd$diff_strong[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)`,
+vs `r round(pd$diff_none[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)`
+at none). The headline cross-comparison (XGB-binary vs CoxPH) is
+`r round(pd$mean_diff[pd$contrast == "XGB binary (code0) - CoxPH"], 4)`
+pooled over horizons (SD
+`r round(pd$sd_diff[pd$contrast == "XGB binary (code0) - CoxPH"], 4)`
+across replicates,
+`r pd$wins[pd$contrast == "XGB binary (code0) - CoxPH"]`/`r pd$n_pairs[pd$contrast == "XGB binary (code0) - CoxPH"]`
+wins), but the factorial rows resolve it by horizon: significantly
+positive at h=36 at every level, significantly negative at h=6 for
 `none`/`moderate` — the pooled mean averages over sign-changing
 effects. Where a large raw effect *does* appear is
 the label-construction variant on Brier score — but it is mostly a
@@ -64,22 +100,34 @@ Decomposing the grid (paired AUC differences, code0 binary as the
 binary representative):
 
 - **Boosting within binary framing** (XGB − LR): essentially zero on
-  average (−0.0002 pooled), monotone in the DGP's nonlinearity level
-  (−0.0058 / −0.0015 / +0.0068). This validates the controlled design:
-  boosting's edge appears only where there is non-linear signal to
-  extract, and at `strong` — with the reordering interaction flag
-  (issue #3) — it is worth ~0.007 AUC, significantly negative at
-  `none` and positive at `strong` in the factorial rows.
+  average
+  (`r round(pd$mean_diff[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)`
+  pooled), monotone in the DGP's nonlinearity level
+  (`r round(pd$diff_none[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)` /
+  `r round(pd$diff_moderate[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)` /
+  `r round(pd$diff_strong[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)`).
+  This validates the controlled design: boosting's edge appears only
+  where there is non-linear signal to extract, and at `strong` —
+  with the reordering interaction flag (issue #3) — it is worth
+  ~0.007 AUC, significantly negative at `none` and positive at
+  `strong` in the factorial rows.
 - **Survival framing within XGBoost** (survival:cox − binary):
-  −0.0028 pooled, strongly negative at h=36 (−0.009 to −0.014).
-  **Survival framing within the linear pair** (CoxPH − LR): −0.0019
+  `r round(pd$mean_diff[pd$contrast == "XGB survival - XGB binary (code0)"], 4)`
+  pooled, strongly negative at h=36 (−0.009 to −0.014).
+  **Survival framing within the linear pair** (CoxPH − LR):
+  `r round(pd$mean_diff[pd$contrast == "CoxPH - LR (code0)"], 4)`
   pooled, likewise concentrated at long horizons.
 - **The cross pair** the hypothesis turns on (XGB-binary − CoxPH):
-  +0.0018 pooled over horizons (replicate SD 0.0082). Neither cell
-  dominates uniformly: XGB-binary is significantly ahead at h=36 at
-  every nonlinearity level (+0.004 to +0.012) and significantly
-  behind at h=6 for `none`/`moderate`. Both framings' boosters sit
-  within ~0.007 AUC of the crude-incidence oracle at h=36.
+  `r round(pd$mean_diff[pd$contrast == "XGB binary (code0) - CoxPH"], 4)`
+  pooled over horizons (replicate SD
+  `r round(pd$sd_diff[pd$contrast == "XGB binary (code0) - CoxPH"], 4)`).
+  Neither cell dominates uniformly: XGB-binary is significantly
+  ahead at h=36 at every nonlinearity level (+0.004 to +0.012) and
+  significantly behind at h=6 for `none`/`moderate`. Both framings'
+  boosters sit within ~0.007 AUC of the crude-incidence oracle at
+  h=36 (gaps
+  `r round(gaps_h36[["none"]], 4)`/`r round(gaps_h36[["moderate"]], 4)`/`r round(gaps_h36[["strong"]], 4)`
+  by level).
 
 So the answer to "which dominates?" is: **neither, at the effect
 sizes this DGP produces** — and to the extent there is a consistent
@@ -88,13 +136,23 @@ reason that is partly artefactual (next section).
 
 **Competing-risks update.** Adding crude-CIF variants (default and
 prepay as competing causes, Aalen–Johansen combination) changes the
-calibration picture materially: pooled AUC 0.8228/0.8238
-(CoxPH-crude/XGB-survival-crude) vs 0.8192/0.8182 net and 0.8212 for
-the best binary; Brier 0.1194/0.1175 vs 0.1221/0.1217 net —
-approaching the best code0 binary Brier (0.1206) and beating the
-(net-risk) oracle (0.1245). With the crude estimand, survival
-framing is no longer behind — it is tied-to-slightly-ahead on AUC
-and near-best on Brier. The crude−net AUC gains (+0.0036/+0.0056
+calibration picture materially: pooled AUC
+`r round(mean_auc("coxph_crude", "n/a"), 4)`/`r round(mean_auc("xgboost_survival_crude", "n/a"), 4)`
+(CoxPH-crude/XGB-survival-crude) vs
+`r round(mean_auc("coxph", "n/a"), 4)`/`r round(mean_auc("xgboost_survival", "n/a"), 4)`
+net and
+`r round(max(mean_auc("logistic_regression", "code0"), mean_auc("xgboost_binary", "code0")), 4)`
+for the best binary; Brier
+`r round(mean_brier("coxph_crude", "n/a"), 4)`/`r round(mean_brier("xgboost_survival_crude", "n/a"), 4)`
+vs `r round(mean_brier("coxph", "n/a"), 4)`/`r round(mean_brier("xgboost_survival", "n/a"), 4)`
+net — approaching the best code0 binary Brier
+(`r round(min(mean_brier("logistic_regression", "code0"), mean_brier("xgboost_binary", "code0")), 4)`)
+and beating the (net-risk) oracle
+(`r round(mean_brier("oracle", "n/a"), 4)`). With the crude
+estimand, survival framing is no longer behind — it is
+tied-to-slightly-ahead on AUC and near-best on Brier. The crude−net
+AUC gains
+(`r round(pd$mean_diff[pd$contrast == "CoxPH crude (CIF) - CoxPH net"], 4)`/`r round(pd$mean_diff[pd$contrast == "XGB survival crude (CIF) - XGB survival net"], 4)`
 pooled over horizons) rise to +0.008…+0.016 at h=36 with factorial
 CIs excluding zero, and Brier gains resolve likewise at long
 horizons; pooled over horizons the margins remain small, so the
@@ -130,11 +188,16 @@ increasingly with horizon.
    within ~0.004 AUC of the oracle, so neither effect can matter
    much there. At strong nonlinearity the planted mid-risk flag
    creates recoverable headroom: the within-binary algorithm
-   contrast is +0.0068 pooled over horizons (+0.0062 at h=36, with
-   factorial CIs excluding zero at every horizon) and the best
-   fitted model trails the crude-incidence oracle by 0.0052
-   (moderate) to 0.0072 (strong) AUC at h=36. Pooled over
-   nonlinearity levels the algorithm effect is −0.0002 — the
+   contrast is
+   `r round(pd$diff_strong[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)`
+   pooled over horizons
+   (`r round(mean(xgb_lr$diff[xgb_lr$horizon == 36 & xgb_lr$nonlinearity_level == "strong"]), 4)`
+   at h=36, with factorial CIs excluding zero at every horizon) and
+   the best fitted model trails the crude-incidence oracle by
+   `r round(gaps_h36[["moderate"]], 4)` (moderate) to
+   `r round(gaps_h36[["strong"]], 4)` (strong) AUC at h=36. Pooled over
+   nonlinearity levels the algorithm effect is
+   `r round(pd$mean_diff[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)` — the
    level-specific structure is the finding, and with 10 seeds/cell
    it is resolved rather than noise (achieved MDE80 ≈0.001–0.002
    for headline contrasts at h=36).
@@ -175,8 +238,10 @@ increasingly with horizon.
 - Ground truth codes prepaid-before-h as 0 with no IPCW adjustment.
   The competing-risks crude-CIF variants above remove the resulting
   net-vs-crude mismatch for survival models (the crude-incidence
-  oracle now provides the matching ceiling: pooled AUC 0.8302,
-  Brier 0.1125, above every fitted model); a formal IPCW net-risk
+  oracle now provides the matching ceiling: pooled AUC
+  `r round(mean_auc("oracle_crude", "n/a"), 4)`, Brier
+  `r round(mean_brier("oracle_crude", "n/a"), 4)`, above every
+  fitted model); a formal IPCW net-risk
   evaluation remains deferred in `PLAN.md`.
 - Paired differences carry DeLong (AUC) and paired-SE (Brier)
   intervals at loan level, plus factorial intervals in the Results

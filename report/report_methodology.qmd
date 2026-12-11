@@ -5,11 +5,16 @@ format: html
 
 # Methodology
 
-Skeleton stub (Phase A Step 1). The full methodology text (simulation
-design, two-date calendar, split, label construction, metrics) is
-written up in `PLAN.md`; this report renders the operative parameters
-directly from the pipeline so the document can never drift from the
-configuration actually run.
+This report is the methods companion to the Results and Conclusion
+reports: it describes the simulation design, the two-date calendar,
+label construction, models and tuning, probability conversion,
+metric definitions, leakage safeguards, and the inference and
+power framework — and then reports the parameter-recovery sanity
+checks that validate the pipeline end-to-end. Operative parameters
+are rendered directly from the pipeline (`plan_params`,
+`scenario_grid`) so this document cannot drift from the
+configuration actually run; the full design specification is in
+`PLAN.md`.
 
 ```{r}
 params <- targets::tar_read(plan_params)
@@ -46,8 +51,151 @@ targets::tar_read(scenario_grid)
   therefore favour the binary arm's optimization target, and Brier
   contrasts favour neither directly; this asymmetry is part of the
   comparison being measured, not hidden.
-- **TODO:** expand with the simulation/adapter/label/metric details
-  as Steps 2-9 land.
+## Simulation design (DGP v3)
+
+Each loan draws a latent risk $z \sim N(0,1)$ driving origination
+features (amount limit, utilization, bureau score, interest rate,
+card spend, installments, grace days; full spec in `PLAN.md` and
+the EDA report). Default time is Weibull–Cox:
+$h(t \mid x) = h_0(t)\exp(\text{lp}(x) + \gamma \cdot \text{flag}(x))$
+with shape `r params$weibull_shape`, scale `r params$weibull_scale`,
+`lp` linear in the observed features on the scaled/centred scales
+rendered above (`eta_coefs`), and the interaction flag the union of
+three business-grounded clauses — `(utilization > 0.9 & grace >= 45)`,
+`(bureau < 620 & utilization > 0.75)`, and the mid-risk reordering
+clause `(0.4 <= utilization <= 0.7 & bureau < 680 & grace >= 45)` —
+with $\gamma \in$ {0, 0.8, 1.6} by nonlinearity level. Two further
+mechanisms (issue #3): prepayment is a covariate-dependent
+exponential hazard (per-loan multiplier
+$\exp($`r params$prepay_coefs$int_rate`$\cdot(\text{int\_rate}-12)$
+$+$`r params$prepay_coefs$utilization`$\cdot(\text{util}-0.5)$
+$+$`r params$prepay_coefs$bureau_score`$\cdot(\text{bureau}-680))$,
+base rate root-solved per scenario to hit the target prepaid share;
+and an exogenous vintage drift
+$+$`r params$vintage_drift_coef`$\cdot((\text{month}-24.5)/24)$ in
+the log-hazard, not a model feature. Contract maturity at
+`installments` completes the competing-risks outcome
+(default / prepaid / matured). Conditional on observed covariates
+the cause-specific hazards remain independent; prepayment is
+covariate-dependent censoring, not dependent censoring.
+
+## Two-date calendar, views, split and sample composition
+
+The survival clock starts at `first_due_date = origination_date +
+grace_days`. The **training view** censors every loan at calendar
+Month 48 (`train_cutoff`); the **evaluation view** observes to
+Month 84 (`obs_end_date`) and is used only to grade test
+predictions. The split is a function of `origination_month` only —
+train months 1–36, test months 37–48 — applied identically to both
+views, so identical loans land in train/test in each. Test vintages
+are deliberately unseasoned in the training view (0–11 months'
+follow-up when models are trained; see the training/evaluation
+report for the grace-adjusted follow-up table).
+
+```{r}
+tt <- targets::tar_read(training_train)
+ev <- targets::tar_read(evaluation_test_all)
+n_train_rep <- mean(vapply(tt, nrow, integer(1)))
+n_test_rep <- mean(table(ev$scenario_id))
+```
+
+Per replicate (10,000 loans): train ≈
+`r round(n_train_rep)` loans (`r round(100 * n_train_rep / (n_train_rep + n_test_rep), 1)`%)
+and test ≈ `r round(n_test_rep)`
+(`r round(100 * n_test_rep / (n_train_rep + n_test_rep), 1)`%). At
+h=36 (prevalence ≈ 0.30) the per-replicate test prevalence SE is
+≈ `r round(sqrt(0.3 * 0.7 / n_test_rep), 3)` — the OOT test is the
+small end of the design, which is why inference leans on replicate
+variation across seeds rather than loan-level intervals alone.
+
+## Label construction (binary models)
+
+From the training-view train split only, per horizon
+$h \in \{6, 12, 24, 36\}$: **`code0`** codes default-by-$h$ as 1 and
+everything else observed by $h$ (including prepaid/matured and
+early-censored loans) as 0; **`exclude`** drops loans that neither
+defaulted by $h$ nor were observed past $h$. `code0` fits the
+scored estimand (crude default incidence) directly; `exclude`
+changes the training prior and, under covariate-dependent
+prepayment, also selects on covariates (see Results calibration
+section).
+
+## Models and tuning
+
+```{r}
+targets::tar_source()
+grid <- xgb_tune_grid()
+cat("XGB tuning grid rows:", nrow(grid), "(eta x max_depth x lambda)\n")
+print(grid)
+```
+
+All models use the same `r length(MODEL_FEATURES)` origination-time
+features (`r paste(MODEL_FEATURES, collapse = ", ")`) — no
+post-origination or DGP-internal columns. Grid: unpenalized
+logistic regression and CoxPH (Efron ties); XGBoost
+`binary:logistic` per horizon × variant and `survival:cox` once
+per scenario. XGBoost tuning uses 3-fold CV over **contiguous
+origination-month blocks** (forward-in-time regime; issue #6.4),
+early stopping after 30 rounds on the validation fold metric
+(AUC for binary, Cox partial likelihood for survival — the
+documented asymmetry of issue #6.3), and a final refit at the
+median best iteration. The `iterationrange` convention in this
+xgboost version (1-based `c(1, k)`) is verified in `R/models.R`
+(issue #7.4). Crude-CIF variants fit cause-specific Cox/XGBoost
+models for default and prepayment separately and combine them via
+Aalen–Johansen. The net-risk and crude-incidence oracles are
+reference ceilings only, never competitors.
+
+## Probability conversion: net vs crude estimands
+
+Survival fits produce risk scores $\eta$ (Cox linear predictor;
+XGBoost `survival:cox` margin). Baseline cumulative hazards are
+estimated on the training split with grouped-data (cloglog)
+increments solving the exact grouped proportional-hazards
+equation per month bin (`R/breslow.R`; adopted under issue #7.3 in
+place of Breslow increments, which understate grouped baselines),
+giving net-risk probabilities $1 - \exp(-H_0(h) e^{\eta})$. The
+crude-CIF variants instead combine cause-specific baseline
+increments (default and prepayment) through the discrete-time
+Aalen–Johansen recursion, targeting crude default incidence —
+the estimand the shared-population ground truth scores. The
+net-vs-crude distinction is the study's central estimand
+contrast; see the Results report.
+
+## Metrics and ground truth
+
+All models are scored on the identical Month-84 evaluation-view
+test population: $y_h = 1$ iff an observed default occurs at
+event_time $\le h$; prepaid/matured/censored-before-$h$ loans score
+0 (no exclusions, no IPCW — a deliberate, documented choice).
+Metrics per scenario-replicate × combo × horizon: AUC (rank;
+DeLong SEs for paired contrasts), KS, Brier score (raw and
+intercept-recalibrated `brier_recal`, a diagnostic that removes
+the base-rate component using test prevalence), null Brier
+(prevalence-only), log-loss, calibration intercept/slope from
+$\text{logit } P(y=1) = a + b\,\text{logit}(\hat p)$, mean
+prediction, and `lift10` (prevalence in the top-scored decile
+divided by overall prevalence — a fixed-approval-rate,
+decision-relevant ranking summary).
+
+## Leakage safeguards
+
+- The adapter drops all latent/DGP-internal columns (latent risk,
+  raw and prepayment times, linear predictor, Weibull parameters,
+  interaction flag/coefficient, per-loan prepayment rate) from
+  both views; `oracle_S_*` reference columns are retained in the
+  views but excluded from the `MODEL_FEATURES` allowlist.
+- The Month-48 training-view censoring is applied before label
+  construction, fitting and tuning alike — nothing trained or
+  tuned sees post-48 information; Months 49–84 grade only.
+- `validate_split_consistency` enforces identical train/test
+  loan partitions across views; the `predictions_check` target
+  re-asserts every prediction key belongs to the evaluation test
+  split on every rebuild.
+- Parameter-recovery and mechanism diagnostics (below) use
+  drift/flag terms and latent outcomes deliberately unavailable
+  to models; they never feed model fitting and are labelled
+  diagnostics wherever they appear.
 
 ## Parameter recovery and sanity checks (issue #7)
 
