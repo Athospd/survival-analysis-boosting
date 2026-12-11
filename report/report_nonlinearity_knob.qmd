@@ -1,0 +1,203 @@
+---
+title: "Design note: the non-linearity knob"
+subtitle: "Formulas, parametrization and diagnostics for the simulation's non/moderate/strong non-linearity scenarios"
+format:
+  html:
+    toc: true
+    toc-location: left
+    code-fold: true
+date: last-modified
+---
+
+```{r setup}
+#| message: false
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+set.seed(20261211)
+theme_set(theme_minimal(base_size = 12))
+```
+
+## 1. Why this note exists
+
+The scenario grid crosses 3 censoring rates x 3 non-linearity levels (none / moderate / strong). "None" vs "moderate" vs "strong" needs a
+quantitative definition, not just a label, for three reasons:
+
+1. Cox PH is only *correctly specified* at `non-linearity = 0` if the interaction term is genuinely absent from the hazard -- this is the
+   controlled baseline the whole hypothesis test depends on.
+2. A hard-threshold interaction (e.g. `utilization_ratio > 0.9 & grace_days >= 45`) only fires for a narrow slice of the population, which risks a
+   signal too weak to detect regardless of its nominal "strength" label.
+3. "Moderate" and "strong" need a reproducible rule, not an eyeballed coefficient, so the scenario grid is defensible in the results report.
+
+This note fixes the functional form, derives a variance-based parametrization rule for the three levels, and shows the resulting hazard surfaces
+and survival curves.
+
+## 2. Hazard model
+
+Baseline hazard is Weibull with scale $k$ and shape $p$:
+$$
+h_0(t) = k\,p\,t^{p-1}, \qquad S_0(t) = \exp(-k t^p).
+$$
+
+The full hazard for loan $i$ with covariates $x_i$ is
+$$
+h(t \mid x_i) = h_0(t)\,\exp\big(\eta(x_i)\big), \qquad
+\eta(x_i) = \beta' x_{i,\text{lin}} + \gamma\, I(x_i),
+$$
+
+where $x_{i,\text{lin}}$ is the vector of **main-effect** covariates entered on the exact functional-form scale the fitted linear models will also
+use (e.g. `log(amount_lend)`, standardized latent-risk score, standardized `grace_days`, standardized `utilization_ratio`) -- this match matters:
+if the simulator uses `log(amount_lend)` but the fitted Cox PH/LR models are later given raw `amount_lend`, the "non-linearity = 0" baseline is
+contaminated by a feature-encoding mismatch rather than a real effect, and the whole controlled comparison breaks. The same transformed features
+must be used on both sides.
+
+### 2.1 Interaction term: continuous, not a hard threshold
+
+Instead of a hard AND-threshold, $I(x)$ is a **continuous bilinear interaction** between standardized, mean-centered `utilization_ratio` and
+`grace_days`:
+$$
+I(x) = z_{\text{util}} \cdot z_{\text{grace}}, \qquad
+z_{\text{util}} = \frac{\text{utilization\_ratio} - \mu_{\text{util}}}{\sigma_{\text{util}}}, \quad
+z_{\text{grace}} = \frac{\text{grace\_days} - \mu_{\text{grace}}}{\sigma_{\text{grace}}}.
+$$
+
+A linear model (LR, Cox PH) given only the two main effects `utilization_ratio` and `grace_days` cannot recover this product term -- it is exactly
+the kind of interaction gradient-boosted trees discover automatically via splits. Using a smooth product instead of a hard threshold means every
+loan contributes some (positive or negative) signal rather than only the rare cell where both conditions hold simultaneously, giving the knob real
+statistical power to express at low, medium and high settings of $\gamma$.
+
+## 3. Parametrizing "none / moderate / strong"
+
+Define the non-linearity **strength** $c$ as the ratio of the interaction's contribution to the log-hazard, relative to the spread of the
+main-effect linear predictor, both measured on the simulated population:
+$$
+c = \frac{\mathrm{SD}\big(\gamma\, I(x)\big)}{\mathrm{SD}\big(\beta' x_{\text{lin}}\big)} = \frac{\gamma \cdot \mathrm{SD}(I(x))}{\mathrm{SD}(\beta' x_{\text{lin}})}.
+$$
+
+Given a target $c$, solve for $\gamma$:
+$$
+\gamma(c) = \frac{c \cdot \mathrm{SD}(\beta' x_{\text{lin}})}{\mathrm{SD}(I(x))}.
+$$
+
+Scenario levels:
+
+| Level    | Target $c$ | Interpretation                                                            |
+|----------|-----------:|----------------------------------------------------------------------------|
+| none     | 0.0        | Interaction term absent; Cox PH is correctly specified.                   |
+| moderate | 0.5        | Interaction contributes half as much log-hazard variance as main effects. |
+| strong   | 1.5        | Interaction contributes 1.5x the log-hazard variance of main effects -- dominant, non-linear-heavy regime. |
+
+This makes "moderate" and "strong" reproducible from data rather than hand-picked, and comparable across scenarios/datasets since $\gamma$ is
+solved relative to each population's own main-effect spread.
+
+```{r simulate-population}
+n <- 20000
+
+# main-effect covariates, on the scale fed to both the DGP and the fitted linear models
+latent_risk   <- rnorm(n)                                   # unobserved risk factor
+utilization   <- pmin(pmax(rbeta(n, pmax(2 + latent_risk, 0.1), 2), 0.01), 0.99)
+grace_days    <- sample(c(15, 30, 45, 60), n, replace = TRUE,
+                         prob = c(0.35, 0.30, 0.20, 0.15))   # will be risk-skewed in the full generator; flat here for illustration
+amount_lend   <- exp(rnorm(n, mean = 9, sd = 0.6))           # log-normal loan amount
+
+z_util  <- scale(utilization)[, 1]
+z_grace <- scale(grace_days)[, 1]
+log_amt <- scale(log(amount_lend))[, 1]
+
+beta <- c(latent_risk = 0.9, log_amt = 0.3, z_grace = 0.2)
+lin_pred <- beta["latent_risk"] * latent_risk + beta["log_amt"] * log_amt + beta["z_grace"] * z_grace
+
+I_x <- z_util * z_grace
+
+sd_lin <- sd(lin_pred)
+sd_I   <- sd(I_x)
+
+gamma_for_c <- function(c) c * sd_lin / sd_I
+
+levels_tbl <- tibble(
+  level = c("none", "moderate", "strong"),
+  c     = c(0, 0.5, 1.5)
+) |>
+  mutate(gamma = gamma_for_c(c))
+
+levels_tbl
+```
+
+## 4. Resulting hazard surfaces
+
+Hazard ratio relative to a reference loan ($x_{\text{lin}} = 0$), as a function of `utilization_ratio` and `grace_days`, for each level:
+$$
+\mathrm{HR}(x) = \exp\big(\gamma\, I(x)\big).
+$$
+
+```{r hazard-surface}
+#| fig-width: 9
+#| fig-height: 3.2
+grid <- expand.grid(
+  utilization = seq(0.05, 0.95, length.out = 60),
+  grace_days  = c(15, 30, 45, 60)
+)
+grid$z_util  <- (grid$utilization - mean(utilization)) / sd(utilization)
+grid$z_grace <- (grid$grace_days  - mean(grace_days))  / sd(grace_days)
+grid$I_x     <- grid$z_util * grid$z_grace
+
+surf <- levels_tbl |>
+  tidyr::crossing(grid) |>
+  mutate(HR = exp(gamma * I_x))
+
+ggplot(surf, aes(utilization, HR, color = factor(grace_days))) +
+  geom_line(linewidth = 0.9) +
+  facet_wrap(~ level, nrow = 1) +
+  labs(x = "utilization_ratio", y = "Hazard ratio vs. reference loan",
+       color = "grace_days", title = "Interaction-driven hazard ratio by non-linearity level") +
+  theme(legend.position = "bottom")
+```
+
+At `none`, all four `grace_days` lines are flat at HR = 1 (no interaction). At `moderate` and `strong`, the lines fan out and cross: short
+`grace_days` loans get cheaper (lower hazard) as utilization rises while long `grace_days` loans get more expensive -- a genuine interaction, not a
+shift in main effects, which is exactly what a linear model with only additive terms cannot represent.
+
+## 5. Simulated survival curves by level
+
+Full hazard $h(t|x) = h_0(t)\exp(\eta(x))$ with a Weibull baseline ($k$, $p$ fixed below), event times drawn per loan, admin-censored at 36 months
+for this illustration (the full generator uses `installments` and the two-clock `train_cutoff`/`obs_end_date` design from `PLAN.md`).
+
+```{r km-by-level}
+#| fig-width: 7
+#| fig-height: 4
+k <- 0.0008; p <- 1.3
+
+draw_times <- function(gamma) {
+  eta <- lin_pred + gamma * I_x
+  u <- runif(n)
+  # Weibull inverse-CDF under proportional hazards: t = (-log(u) / (k * exp(eta)))^(1/p)
+  (-log(u) / (k * exp(eta)))^(1 / p)
+}
+
+sim <- purrr::map_dfr(seq_len(nrow(levels_tbl)), function(i) {
+  raw_t <- draw_times(levels_tbl$gamma[i])
+  tibble(level = levels_tbl$level[i], t = pmin(raw_t, 36), event = as.numeric(raw_t <= 36))
+})
+
+fit <- survival::survfit(survival::Surv(t, event) ~ level, data = sim)
+km_df <- broom::tidy(fit) |> mutate(level = sub("level=", "", strata))
+
+ggplot(km_df, aes(time, estimate, color = level)) +
+  geom_step(linewidth = 0.9) +
+  labs(x = "Months", y = "S(t)", color = "Non-linearity level",
+       title = "Population-level survival curves (illustrative, pre-grid-search generator)")
+```
+
+Population-level KM curves are similar across levels by construction (the interaction is mean-zero and only reshuffles *who* defaults when, not
+the aggregate hazard) -- the signal is in the cross-sectional ranking of individuals, which is exactly what AUC/KS/Brier and the default-time
+metrics are designed to pick up, not in the marginal survival curve.
+
+## 6. Carried into the generator
+
+- `gamma_for_c()` is computed once per simulated scenario population (so it adapts to that scenario's realized covariate spread) and stored
+  alongside the scenario's other parameters for reproducibility.
+- The same `log(amount_lend)`, `z_util`, `z_grace` transforms used here must be the literal features passed to the fitted LR/Cox PH models at
+  `non-linearity = none`, per Section 2.
+- `utilization_ratio` and `grace_days` here are illustrative (not yet risk-skewed); the full generator correlates both with `latent_risk` as
+  specified in `PLAN.md`, which changes `sd_I` and therefore the solved `gamma` -- this note's formulas, not its exact numbers, are what the
+  generator target implements.

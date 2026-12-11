@@ -1,0 +1,6 @@
+_targets/
+*.knit.md
+/report/*.html
+/report/*_files/
+.Rproj.user/
+.Rhistory

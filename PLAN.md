@@ -22,7 +22,10 @@ Purpose: validate the pipeline and methodology against known ground truth before
 - `grace_days ∈ {15, 30, 45, 60}`: higher latent risk skews toward 45-60 days.
 
 **Generative design (Cox-type)**:
-- Baseline hazard (Weibull) x `exp(linear terms + interaction term)`. Non-linearity levels (none/moderate/strong) are realized via a business-grounded interaction, e.g. `utilization_ratio > 0.9 & grace_days >= 45`, not a generic abstract term.
+- Baseline hazard (Weibull) x `exp(linear terms + interaction term)`. Non-linearity levels (none/moderate/strong) are realized via a continuous
+  bilinear interaction `I(x) = z_util * z_grace` (standardized `utilization_ratio` x standardized `grace_days`), parametrized by a variance-ratio
+  strength `c` (0 / 0.5 / 1.5) solved into a coefficient `gamma` per scenario population -- see `report/report_nonlinearity_knob.qmd` for the
+  formulas and diagnostics. (Supersedes the earlier hard-threshold idea, which under-powered the signal to a narrow population slice.)
 - Survival clock starts at `first_due_date = origination_date + grace_days` (avoids immortal-time bias in the grace period); `grace_days` is ALSO kept as a covariate/feature, since it independently correlates with latent risk.
 - Draw event time from the hazard; independently draw a prepayment time per scenario's target rate.
 - `event_time = min(event_time_raw, prepay_time, installments)` -- i.e. administrative censoring at contract maturity is `installments`, not a fixed 36. The adapter/schema distinguishes:
@@ -81,6 +84,9 @@ One comparison table/plot per horizon plus a summary across horizons.
 
 ## Deliverable
 R `{targets}` pipeline, `.qmd` report branches as separate targets:
+- `report_nonlinearity_knob.qmd` (built) -- design note: formulas, variance-based parametrization of the none/moderate/strong non-linearity
+  levels (continuous bilinear interaction `z_util * z_grace`, strength `c = SD(gamma*I(x)) / SD(beta'x_lin)`), hazard-ratio surfaces and KM
+  diagnostics. Resolves the earlier flaw where non-linearity levels had no quantitative definition and used an under-powered hard threshold.
 - `report_eda.qmd`
 - `report_methodology.qmd`
 - `report_results.qmd`
@@ -89,7 +95,8 @@ R `{targets}` pipeline, `.qmd` report branches as separate targets:
 ## Build order
 
 ### Phase A -- Simulation (current)
-1. Scaffold `targets` pipeline skeleton (`_targets.R`, `R/` functions dir, `report/` qmd dir).
+0. (done) `report_nonlinearity_knob.qmd` target -- formulas, parametrization and diagnostics for the non-linearity knob (see Deliverable section).
+1. Scaffold `targets` pipeline skeleton (`_targets.R`, `R/` functions dir, `report/` qmd dir). (`_targets.R` started; only holds step 0 so far.)
 2. Simulation generator target: business params (`amount_limit`, `utilization_ratio`/`amount_lend`, `installments`, `grace_days`) + Weibull baseline hazard x linear/business-interaction term + prepay draw + originations spread across calendar months 1-48 + true lifecycle simulated out to `obs_end_date` = 84 -- parameterized by censoring rate + non-linearity level, branched over the 9-scenario grid.
 3. Dataset-adapter: simulation output -> fixed schema (incl. maturity vs. early-prepayment vs. default distinction, oracle `S(h|x)` column, both the `train_cutoff`-censored view used for fit/predict and the `obs_end_date` true-outcome view used only for grading).
 4. EDA target/report (on simulated data).
