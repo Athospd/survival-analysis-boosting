@@ -26,11 +26,6 @@ metrics$combo <- ifelse(metrics$variant == "n/a",
                         metrics$model,
                         paste(metrics$model, metrics$variant, sep = " | "))
 
-wide_mean <- function(value_col, by) {
-  agg <- aggregate(metrics[[value_col]], by = metrics[by], mean)
-  colnames(agg)[ncol(agg)] <- "value"
-  reshape(agg, idvar = setdiff(by, value_col), timevar = by[2], direction = "wide")
-}
 ```
 
 ## Per-horizon headline tables
@@ -54,9 +49,12 @@ sits within ~0.007 AUC of the oracle at most horizons. Raw Brier
 separates the label-construction variants far more than the
 algorithms, but that gap is mostly a **base-rate artefact** (issue
 #5): `exclude` training drops ambiguous non-defaults, inflating its
-training prevalence (at h=36 it targets mean prediction 0.459–0.462
-vs 0.296 test prevalence), while `code0` understates it
-(0.219 vs 0.296; much of the latter gap is the exogenous
+training prevalence (at h=36 it targets mean prediction
+`r paste(round(range(metrics$mean_pred[metrics$variant == "exclude" & metrics$horizon == 36]), 3), collapse = "–")`
+vs `r round(mean(metrics$prevalence[metrics$horizon == 36]), 3)` test
+prevalence), while `code0` understates it
+(`r paste(round(range(metrics$mean_pred[metrics$variant == "code0" & metrics$horizon == 36]), 3), collapse = "–")`
+vs the same prevalence; much of the latter gap is the exogenous
 vintage drift — see the Calibration section). Intercept-only
 recalibration to test prevalence removes most of the raw Brier gap
 (see Calibration section below), so the gap is predominantly a
@@ -140,12 +138,13 @@ discriminate between them in this DGP either. Two reference
 benchmarks (issue #7) appear in every table: `null` (training
 prevalence only; AUC 0.500 by construction, Brier = `null_brier`)
 and `flag_only` (training default rate within planted-flag groups;
-pooled AUC 0.686) — they bound what no features and the flag alone
-achieve.
+pooled AUC `r round(mean(metrics$auc[metrics$model == "flag_only"]), 4)`) —
+they bound what no features and the flag alone achieve.
 
 ## Paired contrasts (the hypothesis decomposition)
 
-Differences are paired at the scenario x horizon level (36 pairs:
+Differences are paired at the scenario-replicate x horizon level
+(`r sum(metrics$model == "xgboost_binary" & metrics$variant == "code0")` pairs:
 identical ground truth), so they remove scenario difficulty
 variation. SD and win counts show how noisy each contrast is.
 
@@ -177,30 +176,46 @@ knitr::kable(variant_tbl, digits = 4,
 Key readings:
 
 - **Algorithm within binary framing** (XGB binary − LR, code0):
-  −0.0002 pooled over horizons, monotone in nonlinearity
-  (−0.0058 / −0.0015 / +0.0068) — boosting's edge appears only where
-  the DGP is actually non-linear, as designed; with 10 seeds/cell
-  the factorial CIs are significantly negative at `none` and
-  significantly positive at `strong` at every horizon.
-- **Framing within XGBoost** (survival:cox − binary code0): −0.0028
+  `r round(pd$mean_diff[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)`
+  pooled over horizons, monotone in nonlinearity
+  (`r round(pd$diff_none[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)` /
+  `r round(pd$diff_moderate[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)` /
+  `r round(pd$diff_strong[pd$contrast == "XGB binary (code0) - LR (code0)"], 4)`) —
+  boosting's edge appears only where the DGP is actually non-linear,
+  as designed; with 10 seeds/cell the factorial CIs are significantly
+  negative at `none` and significantly positive at `strong` at every
+  horizon.
+- **Framing within XGBoost** (survival:cox − binary code0):
+  `r round(pd$mean_diff[pd$contrast == "XGB survival - XGB binary (code0)"], 4)`
   pooled — net-risk survival framing does *not* improve ranking
-  here, and at h=36 is significantly behind (−0.009 to −0.014).
-- **Framing for the linear pair** (CoxPH − LR code0): −0.0019 pooled,
+  here, and at h=36 is significantly behind.
+- **Framing for the linear pair** (CoxPH − LR code0):
+  `r round(pd$mean_diff[pd$contrast == "CoxPH - LR (code0)"], 4)` pooled,
   likewise concentrated at long horizons.
-- **Headline contrast** (XGB binary code0 − CoxPH): +0.0018 pooled
-  over horizons (SD 0.0082 across replicates, 219/360 wins) — but
-  the factorial rows resolve sign-changing horizon effects:
-  significantly positive at h=36 at every level (+0.0039 / +0.0070 /
-  +0.0115) and significantly negative at h=6 for `none`/`moderate`.
-  The pooled mean averages over that structure; it is not a uniform
-  edge in either direction.
+- **Headline contrast** (XGB binary code0 − CoxPH):
+  `r round(pd$mean_diff[pd$contrast == "XGB binary (code0) - CoxPH"], 4)`
+  pooled over horizons (SD
+  `r round(pd$sd_diff[pd$contrast == "XGB binary (code0) - CoxPH"], 4)`
+  across replicates,
+  `r pd$wins[pd$contrast == "XGB binary (code0) - CoxPH"]`/`r pd$n_pairs[pd$contrast == "XGB binary (code0) - CoxPH"]`
+  wins) — but the factorial rows resolve sign-changing horizon
+  effects: significantly positive at h=36 at every level and
+  significantly negative at h=6 for `none`/`moderate`. The pooled
+  mean averages over that structure; it is not a uniform edge in
+  either direction.
 - **Crude survival vs binary** (paired, issue #4): CoxPH-crude −
-  XGB-binary(code0) = +0.0018 pooled (wins 226/360; ahead at
-  h=36 `none`/`moderate`, behind at `strong`); XGB-survival-crude −
-  XGB-binary(code0) = +0.0028 pooled (wins 308/360; factorial CIs
-  positive at h=36 at every level). With the crude estimand,
-  survival framing is tied-to-slightly-ahead of binary — unlike the
-  net-risk framing contrasts above.
+  XGB-binary(code0) =
+  `r round(pd$mean_diff[pd$contrast == "CoxPH crude (CIF) - XGB binary (code0)"], 4)`
+  pooled (wins
+  `r pd$wins[pd$contrast == "CoxPH crude (CIF) - XGB binary (code0)"]`/`r pd$n_pairs[pd$contrast == "CoxPH crude (CIF) - XGB binary (code0)"]`;
+  ahead at h=36 `none`/`moderate`, behind at `strong`);
+  XGB-survival-crude − XGB-binary(code0) =
+  `r round(pd$mean_diff[pd$contrast == "XGB survival crude (CIF) - XGB binary (code0)"], 4)`
+  pooled (wins
+  `r pd$wins[pd$contrast == "XGB survival crude (CIF) - XGB binary (code0)"]`/`r pd$n_pairs[pd$contrast == "XGB survival crude (CIF) - XGB binary (code0)"]`;
+  factorial CIs positive at h=36 at every level). With the crude
+  estimand, survival framing is tied-to-slightly-ahead of binary —
+  unlike the net-risk framing contrasts above.
 
 ## Paired confidence intervals
 
@@ -264,33 +279,65 @@ cal_tbl <- aggregate(
 )
 knitr::kable(cal_tbl, digits = 3,
              caption = "Binary-model calibration by variant x horizon (scenario-averaged)")
+cal36 <- aggregate(cbind(mean_pred, prevalence, calib_intercept) ~ model + variant,
+                   data = metrics[metrics$horizon == 36, ], mean)
+```
+
+```{r}
+preds_cal <- targets::tar_read(all_predictions)
+truth_cal <- make_eval_truth(targets::tar_read(evaluation_test_all), params$horizons)
+rel <- merge(
+  preds_cal[preds_cal$variant == "code0" &
+              preds_cal$model %in% c("logistic_regression", "xgboost_binary"), ],
+  truth_cal, by = c("scenario_id", "loan_id", "horizon"), sort = FALSE)
+rel36 <- rel[rel$horizon == 36, ]
+rel36$bin <- cut(rel36$prob, breaks = seq(0, 1, by = 0.1), include.lowest = TRUE)
+rel_agg <- aggregate(cbind(prob, y) ~ model + bin, data = rel36, mean)
+ggplot(rel_agg, aes(prob, y, colour = model)) +
+  geom_line() + geom_point() +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey50") +
+  labs(x = "Mean predicted probability (decile bin)", y = "Observed default rate",
+       colour = NULL, title = "Reliability at h=36 (binary code0 models, pooled replicates)") +
+  theme_minimal()
 ```
 
 The raw Brier gap between variants is overwhelmingly an intercept
 (base-rate) artefact: dropping ambiguous non-defaults mechanically
-shifts the training prior (exclude h=36 mean prediction 0.459–0.462
-vs prevalence 0.296; calibration intercept ≈ −1.0). Intercept
-recalibration collapses the pooled Brier gap from ~0.016–0.018 to
-~0.002–0.004 (see variant table above) — a scoring-convention
-failure, not a discrimination failure (the AUC variant gap is only
-~0.005 pooled). That the residual gap is this small is
+shifts the training prior (exclude h=36 mean prediction
+`r paste(round(range(cal36$mean_pred[cal36$variant == "exclude"]), 3), collapse = "–")`
+vs prevalence
+`r round(cal36$prevalence[cal36$variant == "exclude"][1], 3)`;
+calibration intercept ≈
+`r round(mean(cal36$calib_intercept[cal36$variant == "exclude"]), 1)`).
+Intercept recalibration collapses the pooled Brier gap from
+~`r paste(round(abs(range(variant_tbl$brier_code0_minus_exclude)), 3), collapse = "–")`
+to ~`r paste(round(abs(range(variant_tbl$brier_recal_code0_minus_exclude)), 3), collapse = "–")`
+(see variant table above) — a scoring-convention failure, not a
+discrimination failure (the AUC variant gap is only
+~`r round(mean(variant_tbl$auc_code0_minus_exclude), 3)` pooled).
+That the residual gap is this small is
 empirical, not logical: DGP v3 prepayment is covariate-dependent, so
 `exclude` also selects on covariates predictive of default, and any
 resulting conditional-risk distortion happens to be second-order
 here.
 
 `code0` is also not calibrated in the large at h=36 (mean prediction
-0.219 vs prevalence 0.296), and this is **not fixable by any
+`r paste(round(range(cal36$mean_pred[cal36$variant == "code0"]), 3), collapse = "–")`
+vs prevalence
+`r round(cal36$prevalence[cal36$variant == "code0"][1], 3)`), and this is **not fixable by any
 model** in this DGP. Two design features drive it: (i) in the
 training view, h=36 labels are observable only for loans originated
 in months 1–12 (true default-by-36 prevalence 0.225); and (ii) the
 exogenous vintage-drift term
 (`r params$vintage_drift_coef`·((month−24.5)/24)) puts train months
 1–36 at mean −0.075 log-hazard but test months 37–48 at +0.225, with
-test prevalence 0.296. No origination-time feature carries the drift,
+test prevalence `r round(cal36$prevalence[1], 3)`. No origination-time feature carries the drift,
 so every fitted model's calibration intercept at h=36 necessarily
-absorbs this shift (code0: +0.61 to +0.71; crude-CIF variants:
-+0.36 to +0.40). Absolute out-of-time calibration is unattainable by
+absorbs this shift (code0:
+`r paste(round(range(cal36$calib_intercept[cal36$variant == "code0"]), 2), collapse = " to ")`;
+crude-CIF variants:
+`r paste(round(range(cal36$calib_intercept[cal36$model %in% c("coxph_crude", "xgboost_survival_crude")]), 2), collapse = " to ")`).
+Absolute out-of-time calibration is unattainable by
 construction here; Brier rankings should therefore be read from
 `brier_recal` (report both), and the earlier "selection bias is the
 big lever" framing is withdrawn in favour of the base-rate
@@ -326,12 +373,13 @@ knitr::kable(slice_tab[slice_tab$horizon == 36, ], digits = 3,
 ```
 
 Slice AUCs are nearly identical between early and late vintages
-(within ~0.003), and **no new survival advantage materializes in the
-unseasoned slice**: the crude survival variants sit at/near the top
-at h=36 in both slices (~0.840–0.846), net survival trails code0
-binary just as overall, and the exclude variant's Brier failure
-(~0.20 at h=36 vs ~0.13–0.15 for crude/code0) persists in both
-slices — it is a training-label base-rate effect, not a vintage effect.
+(within ~0.002 for every combo), and **no new survival advantage
+materializes in the unseasoned slice**: the crude survival variants
+sit at/near the top at h=36 in both slices (~0.837–0.838), net
+survival trails code0 binary just as overall, and the exclude
+variant's Brier failure (~0.20 at h=36 vs ~0.14–0.15 for
+crude/code0) persists in both slices — it is a training-label
+base-rate effect, not a vintage effect.
 
 ## Oracle gap
 
@@ -346,14 +394,29 @@ knitr::kable(gap_tbl, digits = 4,
              caption = "Mean AUC gap to oracle by combo (positive = room left on the table)")
 ```
 
-On ranking, every fitted model is within ~0.005 AUC of the
+On ranking, every fitted model is within ~0.007 AUC of the
 crude-incidence oracle (`oracle_crude`, the ceiling for the scored
 estimand; the gap table below is against the net-risk oracle, which
 crude variants can edge above on AUC since their ranking targets
 the crude estimand). (On Brier the *net* oracle is not the ceiling —
 it is scored against crude ground truth — but `oracle_crude` is:
-pooled Brier 0.1005, ahead of every fitted model.) The eight-feature
+pooled Brier
+`r round(mean(metrics$brier[metrics$model == "oracle_crude"]), 4)`,
+ahead of every fitted model.) The `r length(MODEL_FEATURES)`-feature
 DGP leaves little signal beyond what a linear model already captures.
+
+## Appendix: per-cell means
+
+Cell-level (censoring x nonlinearity) means over the 10 seeds per
+cell. The full replicate-level values are the `metrics_table`
+target (one row per scenario-replicate x combo x horizon).
+
+```{r}
+cell_tab <- aggregate(cbind(auc, brier) ~ censoring_rate + nonlinearity_level + combo + horizon,
+                      data = metrics, mean)
+knitr::kable(cell_tab, digits = 4,
+             caption = "Per-cell mean AUC/Brier by combo x horizon (10 seeds averaged per cell)")
+```
 
 ## Provenance
 
