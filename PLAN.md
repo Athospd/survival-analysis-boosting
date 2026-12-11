@@ -87,6 +87,11 @@ R `{targets}` pipeline, `.qmd` report branches as separate targets:
 - `report_nonlinearity_knob.qmd` (built) -- design note: formulas, variance-based parametrization of the none/moderate/strong non-linearity
   levels (continuous bilinear interaction `z_util * z_grace`, strength `c = SD(gamma*I(x)) / SD(beta'x_lin)`), hazard-ratio surfaces and KM
   diagnostics. Resolves the earlier flaw where non-linearity levels had no quantitative definition and used an under-powered hard threshold.
+- `report_feature_risk_relationship.qmd` (built) -- design note: direction and functional form for how `amount_limit`, `utilization_ratio`
+  (`amount_lend`), `installments` and `grace_days` relate to an unobserved latent risk factor `z` (pure generating device, never fed to models),
+  with diagnostics confirming realized correlations match intent (`amount_limit` weakly negative via a risk-haircut, the other three positive).
+  Resolves the earlier flaw where `amount_limit`'s direction was unspecified/likely backwards, and clarifies that the hazard's linear predictor
+  conditions on observed features only, never on `z` directly (fixing a structural issue in the first draft of `report_nonlinearity_knob.qmd`).
 - `report_eda.qmd`
 - `report_methodology.qmd`
 - `report_results.qmd`
@@ -95,7 +100,8 @@ R `{targets}` pipeline, `.qmd` report branches as separate targets:
 ## Build order
 
 ### Phase A -- Simulation (current)
-0. (done) `report_nonlinearity_knob.qmd` target -- formulas, parametrization and diagnostics for the non-linearity knob (see Deliverable section).
+0. (done) `report_nonlinearity_knob.qmd` and `report_feature_risk_relationship.qmd` targets -- formulas, parametrization and diagnostics for the
+   non-linearity knob and the feature/risk relationships (see Deliverable section).
 1. Scaffold `targets` pipeline skeleton (`_targets.R`, `R/` functions dir, `report/` qmd dir). (`_targets.R` started; only holds step 0 so far.)
 2. Simulation generator target: business params (`amount_limit`, `utilization_ratio`/`amount_lend`, `installments`, `grace_days`) + Weibull baseline hazard x linear/business-interaction term + prepay draw + originations spread across calendar months 1-48 + true lifecycle simulated out to `obs_end_date` = 84 -- parameterized by censoring rate + non-linearity level, branched over the 9-scenario grid.
 3. Dataset-adapter: simulation output -> fixed schema (incl. maturity vs. early-prepayment vs. default distinction, oracle `S(h|x)` column, both the `train_cutoff`-censored view used for fit/predict and the `obs_end_date` true-outcome view used only for grading).
