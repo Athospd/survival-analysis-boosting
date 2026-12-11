@@ -24,7 +24,8 @@ tar_source()
 # Packages are loaded in (parallel) workers. Extend this list as later
 # steps add dependencies (e.g. survival, xgboost, yardstick, ggplot2).
 tar_option_set(
-  packages = c("targets", "tarchetypes", "ggplot2", "xgboost", "survival")
+  packages = c("targets", "tarchetypes", "ggplot2", "xgboost", "survival"),
+  controller = crew::crew_controller_local(workers = 4L)
 )
 
 list(
