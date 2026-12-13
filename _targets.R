@@ -350,5 +350,6 @@ list(
   tar_quarto(report_methodology, "report/report_methodology.qmd"),
   tar_quarto(report_risk_directions, "report/report_risk_directions.qmd"),
   tar_quarto(report_results, "report/report_results.qmd"),
+  tar_quarto(report_final, "report/report_final.qmd"),
   tar_quarto(report_conclusion, "report/report_conclusion.qmd")
 )
