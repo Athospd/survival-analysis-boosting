@@ -109,10 +109,28 @@ window.Quarto = {
 
 </head>
 
-<body class="fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
-
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Contents</h2>
+   
+  <ul>
+  <li><a href="#simulated-data-how-loans-are-generated-and-parametrized" id="toc-simulated-data-how-loans-are-generated-and-parametrized" class="nav-link active" data-scroll-target="#simulated-data-how-loans-are-generated-and-parametrized">Simulated data: how loans are generated and parametrized</a>
+  <ul class="collapse">
+  <li><a href="#business-parameters-per-loan" id="toc-business-parameters-per-loan" class="nav-link" data-scroll-target="#business-parameters-per-loan">1. Business parameters per loan</a></li>
+  <li><a href="#default-hazard-cox-type-weibull-baseline" id="toc-default-hazard-cox-type-weibull-baseline" class="nav-link" data-scroll-target="#default-hazard-cox-type-weibull-baseline">2. Default hazard (Cox-type, Weibull baseline)</a></li>
+  <li><a href="#prepayment-censoring-calibration" id="toc-prepayment-censoring-calibration" class="nav-link" data-scroll-target="#prepayment-censoring-calibration">3. Prepayment (censoring) calibration</a></li>
+  <li><a href="#interaction-subgroup" id="toc-interaction-subgroup" class="nav-link" data-scroll-target="#interaction-subgroup">4. Interaction subgroup</a></li>
+  <li><a href="#latent-default-incidence-by-horizon" id="toc-latent-default-incidence-by-horizon" class="nav-link" data-scroll-target="#latent-default-incidence-by-horizon">5. Latent default incidence by horizon</a></li>
+  <li><a href="#calendar-design-two-observation-windows" id="toc-calendar-design-two-observation-windows" class="nav-link" data-scroll-target="#calendar-design-two-observation-windows">6. Calendar design: two observation windows</a></li>
+  <li><a href="#caveats" id="toc-caveats" class="nav-link" data-scroll-target="#caveats">7. Caveats</a></li>
+  <li><a href="#provenance" id="toc-provenance" class="nav-link" data-scroll-target="#provenance">Provenance</a></li>
+  </ul></li>
+  </ul>
+</nav>
+</div>
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
@@ -138,6 +156,8 @@ window.Quarto = {
 <h1>Simulated data: how loans are generated and parametrized</h1>
 <p>This report describes the Phase A simulation study (PLAN.md Steps 2-3) directly from the pipeline’s own outputs. Every number below is computed from the <code>simulated_all</code> target; every parameter is read from <code>plan_params</code>, so the document cannot drift from the configuration that generated the data.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -146,6 +166,7 @@ window.Quarto = {
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>sim <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(simulated_all)</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(grid, <span class="at">caption =</span> <span class="st">"Scenario grid (90 branches: 9 cells x 10 seeds, seeded per row)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Scenario grid (90 branches: 9 cells x 10 seeds, seeded per row)</caption>
@@ -799,8 +820,11 @@ window.Quarto = {
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Total simulated loans: %d (%d per scenario)</span><span class="sc">\n</span><span class="st">"</span>,</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>            <span class="fu">nrow</span>(sim), params<span class="sc">$</span>n_loans_per_scenario))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Total simulated loans: 900000 (10000 per scenario)</code></pre>
 </div>
@@ -816,6 +840,8 @@ window.Quarto = {
 <li><strong>Origination month</strong> is uniform over calendar months 1–48; origination dates start 2020-01-01. The survival clock starts at first due date: <span class="math inline">\(\text{first\_due\_date} = \text{origination\_date} + \text{grace\_days}\)</span> (grace days are also kept as a covariate, since they correlate with risk).</li>
 </ul>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>qs <span class="ot">&lt;-</span> <span class="fu">quantile</span>(sim<span class="sc">$</span>utilization_ratio, <span class="at">probs =</span> <span class="fu">c</span>(.<span class="dv">05</span>, .<span class="dv">25</span>, .<span class="dv">5</span>, .<span class="dv">75</span>, .<span class="dv">95</span>))</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>qa <span class="ot">&lt;-</span> <span class="fu">quantile</span>(sim<span class="sc">$</span>amount_limit, <span class="at">probs =</span> <span class="fu">c</span>(.<span class="dv">05</span>, .<span class="dv">25</span>, .<span class="dv">5</span>, .<span class="dv">75</span>, .<span class="dv">95</span>))</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
@@ -824,6 +850,7 @@ window.Quarto = {
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>             <span class="at">amount_limit =</span> <span class="fu">round</span>(qa, <span class="dv">0</span>)),</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Pooled quantiles of utilization and amount limit (all scenarios)"</span></span>
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Pooled quantiles of utilization and amount limit (all scenarios)</caption>
@@ -869,6 +896,8 @@ window.Quarto = {
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>cors <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">pair =</span> <span class="fu">c</span>(<span class="st">"z vs utilization"</span>, <span class="st">"z vs log amount_limit"</span>,</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>           <span class="st">"z vs installments"</span>, <span class="st">"z vs grace_days"</span>,</span>
@@ -885,6 +914,7 @@ window.Quarto = {
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(cors, <span class="at">digits =</span> <span class="dv">3</span>, <span class="at">caption =</span> <span class="st">"Latent risk skews (pooled, all scenarios)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Latent risk skews (pooled, all scenarios)</caption>
@@ -926,11 +956,14 @@ window.Quarto = {
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">risk_skew_table</span>(sim),</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Option shares by latent-risk tertile (skew is by construction)"</span></span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Option shares by latent-risk tertile (skew is by construction)</caption>
@@ -1092,6 +1125,8 @@ window.Quarto = {
 </div>
 </div>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sim[<span class="fu">seq</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(sim), <span class="at">by =</span> <span class="dv">45</span>), ],</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">aes</span>(latent_risk, utilization_ratio)) <span class="sc">+</span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.25</span>, <span class="at">size =</span> <span class="fl">0.4</span>) <span class="sc">+</span></span>
@@ -1099,6 +1134,7 @@ window.Quarto = {
 <span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Latent risk z"</span>, <span class="at">y =</span> <span class="st">"utilization_ratio"</span>,</span>
 <span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"Utilization rises with latent risk"</span>) <span class="sc">+</span></span>
 <span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -1125,6 +1161,8 @@ window.Quarto = {
 \ \text{or}\ (0.4 \le \text{utilization} \le 0.7 \ \text{and}\ \text{bureau\_score} &lt; 680
 \ \text{and}\ \text{grace\_days} \ge 45)]\)</span> (~16% prevalence; the third, mid-risk flag reorders risk rather than only amplifying the already-top-ranked group — issue #3), with log-hazard boost by scenario level (strengthened to 0 / 0.8 / 1.6 from the original 0 / 0.6 / 1.2):</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>gamma_tbl <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">nonlinearity_level =</span> <span class="fu">names</span>(params<span class="sc">$</span>interaction_coefs),</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="fu">unname</span>(params<span class="sc">$</span>interaction_coefs),</span>
@@ -1132,6 +1170,7 @@ window.Quarto = {
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(gamma_tbl, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Interaction coefficient by nonlinearity level"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Interaction coefficient by nonlinearity level</caption>
@@ -1161,6 +1200,8 @@ window.Quarto = {
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>h <span class="ot">&lt;-</span> params<span class="sc">$</span>horizons</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>baseline <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">horizon =</span> h,</span>
@@ -1169,6 +1210,7 @@ window.Quarto = {
 <span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(baseline, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="fu">sprintf</span>(<span class="st">"Baseline survival at eta=0 (Weibull shape %g, scale %g months)"</span>,</span>
 <span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>                               params<span class="sc">$</span>weibull_shape, params<span class="sc">$</span>weibull_scale))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Baseline survival at eta=0 (Weibull shape 1.15, scale 84 months)</caption>
@@ -1201,6 +1243,8 @@ window.Quarto = {
 </div>
 <p>Default times are drawn by inversion, <span class="math inline">\(T = \text{scale}\cdot(-\log U \cdot e^{-\eta})^{1/\text{shape}}\)</span>, <span class="math inline">\(U\sim U(0,1)\)</span>. The check below compares the empirical marginal net survival of the drawn times against the oracle average <span class="math inline">\(\bar S(h) = \mathbb{E}_x[S(h|x)]\)</span> under the true parameters — agreement confirms the generator draws from the intended hazard (this oracle average is the Phase A sanity ceiling used later in metric tables).</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>nsc <span class="ot">&lt;-</span> <span class="fu">net_survival_check</span>(sim, params)</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>fig <span class="ot">&lt;-</span> <span class="fu">reshape</span>(nsc, <span class="at">direction =</span> <span class="st">"long"</span>,</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>               <span class="at">varying =</span> <span class="fu">c</span>(<span class="st">"empirical"</span>, <span class="st">"oracle"</span>),</span>
@@ -1210,6 +1254,7 @@ window.Quarto = {
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">y =</span> <span class="st">"S(h)"</span>, <span class="at">title =</span> <span class="st">"Marginal net survival: empirical draws vs oracle S(h|x) average"</span>,</span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>       <span class="at">linetype =</span> <span class="cn">NULL</span>, <span class="at">colour =</span> <span class="st">"nonlinearity"</span>) <span class="sc">+</span></span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -1224,8 +1269,11 @@ window.Quarto = {
 <p>Prepayment time is a <strong>covariate-dependent</strong> exponential draw (issue #3): the per-loan hazard is the scenario base rate times <span class="math inline">\(\exp(0.045(\text{int\_rate}-12) - 0.6(\text{utilization}-0.5)
 + 0.0025(\text{bureau\_score}-680))\)</span> — high-rate, low-utilization, high-bureau borrowers prepay faster (refinance incentive + ability), so censoring depends on observed covariates. Conditional on them, the prepayment and default hazards remain independent, so no method is structurally favoured (covariate-dependent, not dependent, censoring). The base rate is root-solved per scenario so that <span class="math inline">\(P(\text{prepay before default/maturity})\)</span> equals the scenario’s target censoring rate on the drawn event times. Contract maturity at <code>installments</code> is administrative censoring. The realized latent mixes confirm calibration, and show defaults rising with nonlinearity level (the interaction only bites where <span class="math inline">\(\gamma &gt; 0\)</span>):</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">calibration_table</span>(sim, grid), <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Prepayment calibration: target vs realized latent prepaid share"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Prepayment calibration: target vs realized latent prepaid share</caption>
@@ -1971,9 +2019,12 @@ window.Quarto = {
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>outcomes <span class="ot">&lt;-</span> <span class="fu">scenario_outcome_table</span>(sim, grid)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(outcomes, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Latent outcome mix by scenario (before calendar censoring)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Latent outcome mix by scenario (before calendar censoring)</caption>
@@ -2903,12 +2954,15 @@ window.Quarto = {
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(outcomes, <span class="fu">aes</span>(scenario_id, default_share, <span class="at">fill =</span> nonlinearity_level)) <span class="sc">+</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">position =</span> <span class="fu">position_dodge</span>()) <span class="sc">+</span></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"latent default share"</span>, <span class="at">fill =</span> <span class="st">"nonlinearity"</span>,</span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"Latent default share by scenario"</span>) <span class="sc">+</span></span>
 <span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
 <span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -2921,8 +2975,11 @@ window.Quarto = {
 <section id="interaction-subgroup" class="level2">
 <h2 class="anchored" data-anchor-id="interaction-subgroup">4. Interaction subgroup</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">interaction_table</span>(sim, params), <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Flagged (DGP interaction flag: any of the three clauses in Section 2) vs not, by nonlinearity level"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Flagged (DGP interaction flag: any of the three clauses in Section 2) vs not, by nonlinearity level</caption>
@@ -2995,8 +3052,11 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="latent-default-incidence-by-horizon">5. Latent default incidence by horizon</h2>
 <p>Share of each scenario’s loans with a latent default at or before each horizon (before any Month-48/84 calendar censoring; prepayment and maturity compete, so these are cumulative incidences, not net risks):</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">default_by_horizon_table</span>(sim, grid, params<span class="sc">$</span>horizons), <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Latent cumulative default incidence by horizon"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Latent cumulative default incidence by horizon</caption>
@@ -3740,8 +3800,11 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="calendar-design-two-observation-windows">6. Calendar design: two observation windows</h2>
 <p>Originations span months 1–48 (train cohorts 1–36, test cohorts 37–48). What differs by view is follow-up, i.e.&nbsp;how much of each loan’s latent outcome is visible:</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">followup_table</span>(params),</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Grace-adjusted follow-up (grace=45d example) by origination month: training view (48) vs grading view (84)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Grace-adjusted follow-up (grace=45d example) by origination month: training view (48) vs grading view (84)</caption>
@@ -3813,11 +3876,17 @@ window.Quarto = {
 <section id="provenance" class="level2">
 <h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, <span class="fu">git_commit_hash</span>(), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Git commit: 6c8e32fcf89d7c83d811b9e3b661d299d265791f </code></pre>
+<pre><code>Git commit: 20fa7216bcb644f068dd617503b968601a712525 </code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>R version 4.5.3 (2026-03-11 ucrt)
 Platform: x86_64-w64-mingw32/x64

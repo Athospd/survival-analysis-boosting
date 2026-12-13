@@ -80,10 +80,26 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 </head>
 
-<body class="fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
-
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Contents</h2>
+   
+  <ul>
+  <li><a href="#risk-directions-is-the-designed-theory-in-the-data" id="toc-risk-directions-is-the-designed-theory-in-the-data" class="nav-link active" data-scroll-target="#risk-directions-is-the-designed-theory-in-the-data">Risk directions: is the designed theory in the data?</a>
+  <ul class="collapse">
+  <li><a href="#designed-single-feature-directions" id="toc-designed-single-feature-directions" class="nav-link" data-scroll-target="#designed-single-feature-directions">1. Designed single-feature directions</a></li>
+  <li><a href="#designed-interactions-only-the-three-planted-flags" id="toc-designed-interactions-only-the-three-planted-flags" class="nav-link" data-scroll-target="#designed-interactions-only-the-three-planted-flags">2. Designed interactions (only the three planted flags)</a></li>
+  <li><a href="#covariate-dependent-prepayment-designed-signs-only" id="toc-covariate-dependent-prepayment-designed-signs-only" class="nav-link" data-scroll-target="#covariate-dependent-prepayment-designed-signs-only">3. Covariate-dependent prepayment (designed signs only)</a></li>
+  <li><a href="#vintage-drift" id="toc-vintage-drift" class="nav-link" data-scroll-target="#vintage-drift">4. Vintage drift</a></li>
+  <li><a href="#verdict" id="toc-verdict" class="nav-link" data-scroll-target="#verdict">Verdict</a></li>
+  <li><a href="#provenance" id="toc-provenance" class="nav-link" data-scroll-target="#provenance">Provenance</a></li>
+  </ul></li>
+  </ul>
+</nav>
+</div>
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
@@ -114,15 +130,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Crude default by 36</strong>: latent outcome is a default observed by month 36 (prepayment before default removes the loan from the crude count).</li>
 </ul>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>params <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(plan_params)</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>sim <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(simulated_all)</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Loans checked: %d across %d scenario-replicates</span><span class="sc">\n</span><span class="st">"</span>,</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>            <span class="fu">nrow</span>(sim), <span class="fu">length</span>(<span class="fu">unique</span>(sim<span class="sc">$</span>scenario_id))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Loans checked: 900000 across 90 scenario-replicates</code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>log_amount_limit <span class="ot">&lt;-</span> <span class="fu">log</span>(sim<span class="sc">$</span>amount_limit)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>log_credit_card_spend <span class="ot">&lt;-</span> <span class="fu">log</span>(sim<span class="sc">$</span>credit_card_spend)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>default_net36 <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(</span>
@@ -132,11 +153,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  sim<span class="sc">$</span>outcome_status_latent <span class="sc">==</span> <span class="st">"default"</span> <span class="sc">&amp;</span> sim<span class="sc">$</span>outcome_time_latent <span class="sc">&lt;=</span> <span class="dv">36</span></span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>prepaid_latent <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(sim<span class="sc">$</span>outcome_status_latent <span class="sc">==</span> <span class="st">"prepaid"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 <section id="designed-single-feature-directions" class="level2">
 <h2 class="anchored" data-anchor-id="designed-single-feature-directions">1. Designed single-feature directions</h2>
 <p>The DGP hazard is log-linear in the seven features below (<code>params$eta_coefs</code>, on centred/scaled terms; signs shown). Theory predicts the empirical default gradient across each feature’s range has the same sign.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>feat_defs <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature =</span> <span class="fu">c</span>(<span class="st">"utilization_ratio"</span>, <span class="st">"log_amount_limit"</span>, <span class="st">"installments"</span>,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>              <span class="st">"grace_days"</span>, <span class="st">"bureau_score"</span>, <span class="st">"int_rate"</span>,</span>
@@ -188,6 +212,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>feat_tbl<span class="sc">$</span>sign_match_none <span class="ot">&lt;-</span> <span class="fu">sign</span>(feat_tbl<span class="sc">$</span>gradient_none) <span class="sc">==</span> <span class="fu">sign</span>(feat_tbl<span class="sc">$</span>coef)</span>
 <span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(feat_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Single-feature direction check: net default-by-36 gradient (top vs bottom band), pooled and at nonlinearity = none"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Single-feature direction check: net default-by-36 gradient (top vs bottom band), pooled and at nonlinearity = none</caption>
@@ -305,8 +330,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Sign matches: %d/7 pooled, %d/7 at nonlinearity = none</span><span class="sc">\n</span><span class="st">"</span>,</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>            <span class="fu">sum</span>(feat_tbl<span class="sc">$</span>sign_match_pooled), <span class="fu">sum</span>(feat_tbl<span class="sc">$</span>sign_match_none)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Sign matches: 7/7 pooled, 7/7 at nonlinearity = none</code></pre>
 </div>
@@ -323,6 +351,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ol>
 <p>The log-hazard boost gamma is 0 / 0.8 / 1.6 at none / moderate / strong. Flagged loans are riskier even at <code>none</code> (their linear terms already point that way), so the interaction-attributable excess is the difference-in-differences: (flagged − unflagged gap at level) minus (gap at <code>none</code>). Theory: diff-in-diff ≈ 0 at <code>none</code>, positive and growing at moderate/strong, for each flag separately and for their union.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>flag1 <span class="ot">&lt;-</span> sim<span class="sc">$</span>utilization_ratio <span class="sc">&gt;</span> <span class="fl">0.9</span> <span class="sc">&amp;</span> sim<span class="sc">$</span>grace_days <span class="sc">&gt;=</span> <span class="dv">45</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>flag2 <span class="ot">&lt;-</span> sim<span class="sc">$</span>bureau_score <span class="sc">&lt;</span> <span class="dv">620</span> <span class="sc">&amp;</span> sim<span class="sc">$</span>utilization_ratio <span class="sc">&gt;</span> <span class="fl">0.75</span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>flag3 <span class="ot">&lt;-</span> sim<span class="sc">$</span>utilization_ratio <span class="sc">&gt;=</span> <span class="fl">0.4</span> <span class="sc">&amp;</span> sim<span class="sc">$</span>utilization_ratio <span class="sc">&lt;=</span> <span class="fl">0.7</span> <span class="sc">&amp;</span></span>
@@ -351,6 +381,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>  base_gap[flag_tbl<span class="sc">$</span>flag]</span>
 <span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(flag_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Designed interaction flags: net default-by-36 rates by nonlinearity level, with diff-in-diff vs none"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Designed interaction flags: net default-by-36 rates by nonlinearity level, with diff-in-diff vs none</caption>
@@ -520,6 +551,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="covariate-dependent-prepayment-designed-signs-only">3. Covariate-dependent prepayment (designed signs only)</h2>
 <p>Per-loan prepayment hazard multiplier: <code>exp(0.045*(int_rate-12) - 0.6*(utilization-0.5) + 0.0025*(bureau-680))</code> (<code>params$prepay_coefs</code>). The designed signs are <em>conditional</em> loadings, so the confirming check is a regression of <code>log(prepayment_rate)</code> on the three features (with scenario intercepts absorbing the calibrated base rates): coefficients must recover the designed values. A marginal tercile gradient of the realized prepaid share is reported alongside — and for <code>int_rate</code> it reverses sign, as it should: high-rate borrowers are high-latent-risk (higher utilization, lower bureau, higher default hazard), which lowers both their prepayment multiplier through the other two terms and their chance of prepaying before defaulting. Marginal reversal with conditional recovery is the signature of confounding by latent risk, not a design error.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>tercile_gradient <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y, group) {</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># average over groups of (top-tercile mean - bottom-tercile mean)</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  diffs <span class="ot">&lt;-</span> <span class="fu">vapply</span>(<span class="fu">sort</span>(<span class="fu">unique</span>(group)), <span class="cf">function</span>(gr) {</span>
@@ -550,6 +583,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sign</span>(prepay_tbl<span class="sc">$</span>coef)</span>
 <span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(prepay_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Prepayment descriptive: marginal latent prepaid-share gradient (top vs bottom tercile, averaged within censoring scenarios) — int_rate reverses marginally (see text)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Prepayment descriptive: marginal latent prepaid-share gradient (top vs bottom tercile, averaged within censoring scenarios) — int_rate reverses marginally (see text)</caption>
@@ -594,6 +628,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Conditional check (the designed estimand): log prepayment_rate is</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># exactly linear in the three features plus a per-scenario base-rate</span></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># intercept, so OLS must recover params$prepay_coefs.</span></span>
@@ -614,6 +650,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>cond_tbl<span class="sc">$</span>sign_match <span class="ot">&lt;-</span> <span class="fu">sign</span>(cond_tbl<span class="sc">$</span>estimated) <span class="sc">==</span> <span class="fu">sign</span>(cond_tbl<span class="sc">$</span>designed)</span>
 <span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(cond_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Prepayment conditional check: lm(log(prepayment_rate) ~ features + scenario) vs designed loadings"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Prepayment conditional check: lm(log(prepayment_rate) ~ features + scenario) vs designed loadings</caption>
@@ -653,6 +690,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="vintage-drift">4. Vintage drift</h2>
 <p>Designed: exogenous log-hazard term <code>0.3 * ((origination_month - 24.5) / 24)</code> — later vintages are riskier at equal covariates (not a model feature). Check: net default-by-36 rate by origination tertile, pooled.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>sim<span class="sc">$</span>month_tertile <span class="ot">&lt;-</span> <span class="fu">cut</span>(sim<span class="sc">$</span>origination_month,</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>                        <span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">16</span>, <span class="dv">32</span>, <span class="dv">48</span>),</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>                        <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"1-16"</span>, <span class="st">"17-32"</span>, <span class="st">"33-48"</span>))</span>
@@ -660,6 +699,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(vint_tbl)[<span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="st">"rate_default_net36"</span></span>
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(vint_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Vintage drift check: net default-by-36 rate by origination-month tertile"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Vintage drift check: net default-by-36 rate by origination-month tertile</caption>
@@ -685,10 +725,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Spearman(origination_month, default_net36) = %.4f (designed coef %+.2f)</span><span class="sc">\n</span><span class="st">"</span>,</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>            stats<span class="sc">::</span><span class="fu">cor</span>(sim<span class="sc">$</span>origination_month, sim<span class="sc">$</span>default_net36,</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>                       <span class="at">method =</span> <span class="st">"spearman"</span>),</span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>            params<span class="sc">$</span>vintage_drift_coef))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Spearman(origination_month, default_net36) = 0.0655 (designed coef +0.30)</code></pre>
 </div>
@@ -697,6 +740,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="verdict" class="level2">
 <h2 class="anchored" data-anchor-id="verdict">Verdict</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>checks <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">check =</span> <span class="fu">c</span>(</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sprintf</span>(<span class="st">"Single-feature gradient signs (%d/7 pooled)"</span>,</span>
@@ -715,6 +760,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
 <span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(checks, <span class="at">caption =</span> <span class="st">"Risk-direction checks summary"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Risk-direction checks summary</caption>
@@ -754,11 +800,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="provenance" class="level2">
 <h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, <span class="fu">git_commit_hash</span>(), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Git commit: e0605e88b235504f1a0dac1613b49427371dccd5 </code></pre>
+<pre><code>Git commit: 20fa7216bcb644f068dd617503b968601a712525 </code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>R version 4.5.3 (2026-03-11 ucrt)
 Platform: x86_64-w64-mingw32/x64

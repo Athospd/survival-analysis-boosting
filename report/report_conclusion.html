@@ -80,10 +80,28 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 </head>
 
-<body class="fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
-
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Contents</h2>
+   
+  <ul>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link active" data-scroll-target="#conclusion">Conclusion</a>
+  <ul class="collapse">
+  <li><a href="#the-question" id="toc-the-question" class="nav-link" data-scroll-target="#the-question">The question</a></li>
+  <li><a href="#answer-in-one-paragraph" id="toc-answer-in-one-paragraph" class="nav-link" data-scroll-target="#answer-in-one-paragraph">Answer in one paragraph</a></li>
+  <li><a href="#algorithm-choice-vs-target-framing" id="toc-algorithm-choice-vs-target-framing" class="nav-link" data-scroll-target="#algorithm-choice-vs-target-framing">Algorithm choice vs target framing</a></li>
+  <li><a href="#why-survival-framing-did-not-win-on-these-metrics" id="toc-why-survival-framing-did-not-win-on-these-metrics" class="nav-link" data-scroll-target="#why-survival-framing-did-not-win-on-these-metrics">Why survival framing did not win on these metrics</a></li>
+  <li><a href="#does-the-label-construction-choice-change-the-conclusion" id="toc-does-the-label-construction-choice-change-the-conclusion" class="nav-link" data-scroll-target="#does-the-label-construction-choice-change-the-conclusion">Does the label-construction choice change the conclusion?</a></li>
+  <li><a href="#limitations" id="toc-limitations" class="nav-link" data-scroll-target="#limitations">Limitations</a></li>
+  <li><a href="#bottom-line" id="toc-bottom-line" class="nav-link" data-scroll-target="#bottom-line">Bottom line</a></li>
+  <li><a href="#provenance" id="toc-provenance" class="nav-link" data-scroll-target="#provenance">Provenance</a></li>
+  </ul></li>
+  </ul>
+</nav>
+</div>
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
@@ -115,6 +133,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </blockquote>
 <p>Survival framing uses more information (time-to-event, censoring) than fixed-horizon binary labels; boosting extracts more signal than a linear model. Which effect dominates — does traditional XGBoost beat CoxPH, or does target framing beat algorithm choice?</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>params <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(plan_params)</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>metrics <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(metrics_table)</span>
@@ -125,6 +145,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>pd <span class="ot">&lt;-</span> <span class="fu">paired_auc_differences</span>(metrics, params)</span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(pd, <span class="at">digits =</span> <span class="dv">4</span>, <span class="at">caption =</span> <span class="fu">paste0</span>(<span class="st">"Paired AUC contrasts ("</span>, pd<span class="sc">$</span>n_pairs[<span class="dv">1</span>], <span class="st">" scenario-replicate-horizon pairs each)"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Paired AUC contrasts (360 scenario-replicate-horizon pairs each)</caption>
@@ -244,6 +265,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>mean_brier <span class="ot">&lt;-</span> <span class="cf">function</span>(model, variant) {</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mean</span>(metrics<span class="sc">$</span>brier[metrics<span class="sc">$</span>model <span class="sc">==</span> model <span class="sc">&amp;</span> metrics<span class="sc">$</span>variant <span class="sc">==</span> variant])</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>}</span>
@@ -267,6 +290,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  best_or <span class="sc">-</span> best_fit</span>
 <span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>gaps_h36 <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">c</span>(<span class="st">"none"</span>, <span class="st">"moderate"</span>, <span class="st">"strong"</span>), oracle_gap_h36)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 </section>
 <section id="answer-in-one-paragraph" class="level2">
@@ -316,11 +340,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="provenance" class="level2">
 <h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, <span class="fu">git_commit_hash</span>(), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Git commit: 6c8e32fcf89d7c83d811b9e3b661d299d265791f </code></pre>
+<pre><code>Git commit: 20fa7216bcb644f068dd617503b968601a712525 </code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>R version 4.5.3 (2026-03-11 ucrt)
 Platform: x86_64-w64-mingw32/x64

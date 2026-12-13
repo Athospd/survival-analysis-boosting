@@ -109,10 +109,28 @@ window.Quarto = {
 
 </head>
 
-<body class="fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
-
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Contents</h2>
+   
+  <ul>
+  <li><a href="#training-view-vs-evaluation-view" id="toc-training-view-vs-evaluation-view" class="nav-link active" data-scroll-target="#training-view-vs-evaluation-view">Training view vs evaluation view</a>
+  <ul class="collapse">
+  <li><a href="#fixed-schema" id="toc-fixed-schema" class="nav-link" data-scroll-target="#fixed-schema">Fixed schema</a></li>
+  <li><a href="#follow-up-windows" id="toc-follow-up-windows" class="nav-link" data-scroll-target="#follow-up-windows">Follow-up windows</a></li>
+  <li><a href="#status-mix-how-much-the-cap-hides" id="toc-status-mix-how-much-the-cap-hides" class="nav-link" data-scroll-target="#status-mix-how-much-the-cap-hides">Status mix: how much the cap hides</a></li>
+  <li><a href="#cross-view-reconciliation" id="toc-cross-view-reconciliation" class="nav-link" data-scroll-target="#cross-view-reconciliation">Cross-view reconciliation</a></li>
+  <li><a href="#leakage-checks-computed-on-the-masked-outputs" id="toc-leakage-checks-computed-on-the-masked-outputs" class="nav-link" data-scroll-target="#leakage-checks-computed-on-the-masked-outputs">Leakage checks (computed on the masked outputs)</a></li>
+  <li><a href="#oracle-column-preview" id="toc-oracle-column-preview" class="nav-link" data-scroll-target="#oracle-column-preview">Oracle column preview</a></li>
+  <li><a href="#implications-for-the-downstream-steps" id="toc-implications-for-the-downstream-steps" class="nav-link" data-scroll-target="#implications-for-the-downstream-steps">Implications for the downstream steps</a></li>
+  <li><a href="#provenance" id="toc-provenance" class="nav-link" data-scroll-target="#provenance">Provenance</a></li>
+  </ul></li>
+  </ul>
+</nav>
+</div>
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
@@ -138,6 +156,8 @@ window.Quarto = {
 <h1>Training view vs evaluation view</h1>
 <p>The adapter (Phase A Step 3) emits the same simulated loans under two calendar caps. The <strong>training view</strong> (capped at <code>train_cutoff = 48</code>) is the only view model fitting and tuning may touch — it is what is knowable when a model is trained and scores loans at Month 48. The <strong>evaluation view</strong> (observed to <code>obs_end_date = 84</code>) retains Months 49–84 outcomes exclusively for grading test predictions. This report quantifies the difference from the pipeline’s own outputs.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -161,6 +181,7 @@ window.Quarto = {
 <span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(design, <span class="at">caption =</span> <span class="st">"Two-date design (from plan_params)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Two-date design (from plan_params)</caption>
@@ -211,6 +232,8 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="fixed-schema">Fixed schema</h2>
 <p>Both views share one schema; only <code>observation_end</code>, <code>followup_months</code>, <code>event_time</code>, <code>event_status</code>, and <code>event_indicator</code> differ by cap.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>role <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(<span class="fu">grepl</span>(<span class="st">"^oracle_"</span>, <span class="fu">colnames</span>(training)), <span class="st">"oracle (grading reference, never a feature)"</span>,</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>        <span class="fu">ifelse</span>(<span class="fu">colnames</span>(training) <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"event_time"</span>, <span class="st">"event_status"</span>, <span class="st">"event_indicator"</span>), <span class="st">"outcome (view-specific)"</span>,</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="fu">ifelse</span>(<span class="fu">colnames</span>(training) <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"observation_end"</span>, <span class="st">"followup_months"</span>), <span class="st">"view provenance"</span>,</span>
@@ -218,6 +241,7 @@ window.Quarto = {
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>               <span class="st">"identifier / provenance"</span>))))</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(<span class="at">column =</span> <span class="fu">colnames</span>(training), <span class="at">role =</span> role),</span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Adapted schema (training view columns)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Adapted schema (training view columns)</caption>
@@ -334,8 +358,11 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="follow-up-windows">Follow-up windows</h2>
 <p>For a loan originated in month <span class="math inline">\(m\)</span>, follow-up is grace-adjusted and floored to whole months (issue #2 fix): the event clock starts at first due date (<code>origination + grace_days</code>), so follow-up is <span class="math inline">\(\lfloor\text{cap} - m - \text{grace\_days}/30\rfloor\)</span> — shown below at grace = 45 days (the range across grace values is at most 1 month):</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">followup_table</span>(params),</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Grace-adjusted follow-up (grace=45d example) by origination month"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Grace-adjusted follow-up (grace=45d example) by origination month</caption>
@@ -399,6 +426,8 @@ window.Quarto = {
 <section id="status-mix-how-much-the-cap-hides" class="level2">
 <h2 class="anchored" data-anchor-id="status-mix-how-much-the-cap-hides">Status mix: how much the cap hides</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>mix <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">status_by_cohort_table</span>(training, params, <span class="st">"training (48)"</span>),</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">status_by_cohort_table</span>(evaluation, params, <span class="st">"evaluation (84)"</span>)</span>
@@ -409,6 +438,7 @@ window.Quarto = {
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(wide) <span class="ot">&lt;-</span> <span class="fu">sub</span>(<span class="st">"share</span><span class="sc">\\</span><span class="st">."</span>, <span class="st">""</span>, <span class="fu">colnames</span>(wide))</span>
 <span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(wide, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Event-status shares by view and cohort"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Event-status shares by view and cohort</caption>
@@ -466,6 +496,8 @@ window.Quarto = {
 </div>
 <p>The trap is visible in the test cohort: in the training view most test loans are still calendar-censored (their outcomes are mostly in Months 49-84), while in the evaluation view the same loans resolve into default/prepaid/matured. Train cohorts are less affected because their follow-up at Month 48 is longer.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>by_month <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">default_share_by_month</span>(training, params, <span class="st">"training (48)"</span>),</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">default_share_by_month</span>(evaluation, params, <span class="st">"evaluation (84)"</span>)</span>
@@ -478,6 +510,7 @@ window.Quarto = {
 <span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>       <span class="at">colour =</span> <span class="cn">NULL</span>,</span>
 <span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"Observed defaults collapse toward recent vintages in the training view only"</span>) <span class="sc">+</span></span>
 <span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -491,15 +524,21 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="cross-view-reconciliation">Cross-view reconciliation</h2>
 <p>Loans whose outcome was already observable by Month 48 must look identical in both views; loans censored at Month 48 in training should resolve in evaluation. Both hold exactly:</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>mismatches <span class="ot">&lt;-</span> <span class="fu">cross_view_mismatches</span>(training, evaluation)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>resolution <span class="ot">&lt;-</span> <span class="fu">censored_resolution_table</span>(training, evaluation)</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>resolution<span class="sc">$</span>share <span class="ot">&lt;-</span> resolution<span class="sc">$</span>n <span class="sc">/</span> <span class="fu">sum</span>(resolution<span class="sc">$</span>n)</span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Cross-view mismatches among loans observed by Month 48: %d</span><span class="sc">\n</span><span class="st">"</span>, mismatches))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Cross-view mismatches among loans observed by Month 48: 0</code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(resolution, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"What Month-48-censored training loans become by Month 84 (evaluation view)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>What Month-48-censored training loans become by Month 84 (evaluation view)</caption>
@@ -544,6 +583,8 @@ window.Quarto = {
 <section id="leakage-checks-computed-on-the-masked-outputs" class="level2">
 <h2 class="anchored" data-anchor-id="leakage-checks-computed-on-the-masked-outputs">Leakage checks (computed on the masked outputs)</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>checks <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">check =</span> <span class="fu">c</span>(</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"rows with event_time &gt; followup_months (either view)"</span>,</span>
@@ -568,6 +609,7 @@ window.Quarto = {
 <span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(checks, <span class="at">caption =</span> <span class="st">"Leakage/consistency checks on the adapted views (all must be 0)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Leakage/consistency checks on the adapted views (all must be 0)</caption>
@@ -603,6 +645,8 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="oracle-column-preview">Oracle column preview</h2>
 <p>The oracle <code>S(h|x)</code> is not view-dependent. As a descriptive check, its Month-36 values separate evaluation-view outcomes strongly:</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>oracle_preview <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">event_status_evaluation =</span> <span class="fu">c</span>(<span class="st">"default"</span>, <span class="st">"prepaid"</span>, <span class="st">"matured"</span>, <span class="st">"censored"</span>),</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">mean_oracle_S_36 =</span> <span class="fu">vapply</span>(</span>
@@ -613,6 +657,7 @@ window.Quarto = {
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(oracle_preview, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Mean oracle S(36|x) by evaluation-view outcome"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Mean oracle S(36|x) by evaluation-view outcome</caption>
@@ -661,11 +706,17 @@ window.Quarto = {
 <section id="provenance" class="level2">
 <h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, <span class="fu">git_commit_hash</span>(), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Git commit: 6c8e32fcf89d7c83d811b9e3b661d299d265791f </code></pre>
+<pre><code>Git commit: 20fa7216bcb644f068dd617503b968601a712525 </code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>R version 4.5.3 (2026-03-11 ucrt)
 Platform: x86_64-w64-mingw32/x64

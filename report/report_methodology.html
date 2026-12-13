@@ -109,10 +109,30 @@ window.Quarto = {
 
 </head>
 
-<body class="fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
-
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Contents</h2>
+   
+  <ul>
+  <li><a href="#methodology" id="toc-methodology" class="nav-link active" data-scroll-target="#methodology">Methodology</a>
+  <ul class="collapse">
+  <li><a href="#design-summary" id="toc-design-summary" class="nav-link" data-scroll-target="#design-summary">Design summary</a></li>
+  <li><a href="#two-date-calendar-views-split-and-sample-composition" id="toc-two-date-calendar-views-split-and-sample-composition" class="nav-link" data-scroll-target="#two-date-calendar-views-split-and-sample-composition">Two-date calendar, views, split and sample composition</a></li>
+  <li><a href="#label-construction-binary-models" id="toc-label-construction-binary-models" class="nav-link" data-scroll-target="#label-construction-binary-models">Label construction (binary models)</a></li>
+  <li><a href="#models-and-tuning" id="toc-models-and-tuning" class="nav-link" data-scroll-target="#models-and-tuning">Models and tuning</a></li>
+  <li><a href="#probability-conversion-net-vs-crude-estimands" id="toc-probability-conversion-net-vs-crude-estimands" class="nav-link" data-scroll-target="#probability-conversion-net-vs-crude-estimands">Probability conversion: net vs crude estimands</a></li>
+  <li><a href="#metrics-and-ground-truth" id="toc-metrics-and-ground-truth" class="nav-link" data-scroll-target="#metrics-and-ground-truth">Metrics and ground truth</a></li>
+  <li><a href="#leakage-safeguards" id="toc-leakage-safeguards" class="nav-link" data-scroll-target="#leakage-safeguards">Leakage safeguards</a></li>
+  <li><a href="#parameter-recovery-and-sanity-checks-issue-7" id="toc-parameter-recovery-and-sanity-checks-issue-7" class="nav-link" data-scroll-target="#parameter-recovery-and-sanity-checks-issue-7">Parameter recovery and sanity checks (issue #7)</a></li>
+  <li><a href="#monte-carlo-replication-inference-and-power-issue-6" id="toc-monte-carlo-replication-inference-and-power-issue-6" class="nav-link" data-scroll-target="#monte-carlo-replication-inference-and-power-issue-6">Monte Carlo replication, inference and power (issue #6)</a></li>
+  <li><a href="#provenance" id="toc-provenance" class="nav-link" data-scroll-target="#provenance">Provenance</a></li>
+  </ul></li>
+  </ul>
+</nav>
+</div>
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
@@ -138,8 +158,11 @@ window.Quarto = {
 <h1>Methodology</h1>
 <p>This report is the methods companion to the Results and Conclusion reports: it describes the simulation design, the two-date calendar, label construction, models and tuning, probability conversion, metric definitions, leakage safeguards, and the inference and power framework — and then reports the parameter-recovery sanity checks that validate the pipeline end-to-end. Operative parameters are rendered directly from the pipeline (<code>plan_params</code>, <code>scenario_grid</code>) so this document cannot drift from the configuration actually run; the full design specification is in <code>PLAN.md</code>.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>params <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(plan_params)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(params[<span class="fu">c</span>(<span class="st">"origination_months"</span>, <span class="st">"train_cutoff"</span>, <span class="st">"obs_end_date"</span>, <span class="st">"horizons"</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>$origination_months
  [1]  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25
@@ -154,16 +177,25 @@ $obs_end_date
 $horizons
 [1]  6 12 24 36</code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(params<span class="sc">$</span>censoring_rates)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.1 0.3 0.6</code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(params<span class="sc">$</span>interaction_coefs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>    none moderate   strong 
      0.0      0.8      1.6 </code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(params<span class="sc">$</span>eta_coefs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>$utilization
 [1] 1.4
@@ -186,11 +218,17 @@ $int_rate
 $log_card_spend
 [1] 0.15</code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Weibull shape:"</span>, params<span class="sc">$</span>weibull_shape, <span class="st">" scale:"</span>, params<span class="sc">$</span>weibull_scale, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Weibull shape: 1.15  scale: 84 </code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_read</span>(scenario_grid)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>        scenario_id censoring_rate nonlinearity_level replicate_id     seed
 1      c10_none_r01            0.1               none            1 20261208
@@ -301,10 +339,13 @@ $log_card_spend
 <h2 class="anchored" data-anchor-id="two-date-calendar-views-split-and-sample-composition">Two-date calendar, views, split and sample composition</h2>
 <p>The survival clock starts at <code>first_due_date = origination_date + grace_days</code>. The <strong>training view</strong> censors every loan at calendar Month 48 (<code>train_cutoff</code>); the <strong>evaluation view</strong> observes to Month 84 (<code>obs_end_date</code>) and is used only to grade test predictions. The split is a function of <code>origination_month</code> only — train months 1–36, test months 37–48 — applied identically to both views, so identical loans land in train/test in each. Test vintages are deliberately unseasoned in the training view (0–11 months’ follow-up when models are trained; see the training/evaluation report for the grace-adjusted follow-up table).</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>tt <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(training_train)</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>ev <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(evaluation_test_all)</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>n_train_rep <span class="ot">&lt;-</span> <span class="fu">mean</span>(<span class="fu">vapply</span>(tt, nrow, <span class="fu">integer</span>(<span class="dv">1</span>)))</span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>n_test_rep <span class="ot">&lt;-</span> <span class="fu">mean</span>(<span class="fu">table</span>(ev<span class="sc">$</span>scenario_id))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 <p>Per replicate (10,000 loans): train ≈ 7502 loans (75%) and test ≈ 2498 (25%). At h=36 (prevalence ≈ 0.30) the per-replicate test prevalence SE is ≈ 0.009 — the OOT test is the small end of the design, which is why inference leans on replicate variation across seeds rather than loan-level intervals alone.</p>
 </section>
@@ -315,13 +356,19 @@ $log_card_spend
 <section id="models-and-tuning" class="level2">
 <h2 class="anchored" data-anchor-id="models-and-tuning">Models and tuning</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">xgb_tune_grid</span>()</span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"XGB tuning grid rows:"</span>, <span class="fu">nrow</span>(grid), <span class="st">"(eta x max_depth x lambda)</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>XGB tuning grid rows: 8 (eta x max_depth x lambda)</code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(grid)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>   eta max_depth lambda
 1 0.05         3      1
@@ -357,6 +404,8 @@ $log_card_spend
 <h2 class="anchored" data-anchor-id="parameter-recovery-and-sanity-checks-issue-7">Parameter recovery and sanity checks (issue #7)</h2>
 <p>The simulation study’s credibility rests on the pipeline recovering the planted parameters. The targets below are diagnostic refits (not models): a CoxPH refit per scenario on the training split with covariates on the DGP’s own scaled/centred scales — plus the vintage drift and interaction-flag terms, which are deliberately not model features — and a cause-specific Cox for prepayment. Estimates are compared with the true <code>eta_coefs</code>, drift coefficient, interaction <code>gamma</code>s and prepayment coefficients, with 95% CI coverage over the scenario-replicates.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>rec <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(recovery_table)</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>eta_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(estimate, se) <span class="sc">~</span> term, <span class="at">data =</span> rec, mean)</span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>true_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(true_value <span class="sc">~</span> term, <span class="at">data =</span> rec, mean)</span>
@@ -367,6 +416,7 @@ $log_card_spend
 <span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>eta_tab <span class="ot">&lt;-</span> eta_tab[eta_tab<span class="sc">$</span>term <span class="sc">!=</span> <span class="st">"interaction_flag"</span>, ]</span>
 <span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(eta_tab, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Hazard coefficient recovery, mean over scenario-replicates (true values vary by term; interaction flag shown separately)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Hazard coefficient recovery, mean over scenario-replicates (true values vary by term; interaction flag shown separately)</caption>
@@ -457,11 +507,14 @@ $log_card_spend
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>flag_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cbind</span>(estimate, se, true_value, covers) <span class="sc">~</span> nonlinearity_level,</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> rec[rec<span class="sc">$</span>term <span class="sc">==</span> <span class="st">"interaction_flag"</span>, ], mean)</span>
 <span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(flag_tab, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Interaction gamma recovery by nonlinearity level (true 0 / 0.8 / 1.6)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Interaction gamma recovery by nonlinearity level (true 0 / 0.8 / 1.6)</caption>
@@ -503,9 +556,12 @@ $log_card_spend
 <p>All seven <code>eta_coefs</code> are recovered with |bias| ≤ 0.030 (utilization: +0.030 on a true 1.4) and the drift coefficient averages 0.294 vs true 0.3. Overall CI coverage is 785/810 = 0.969 (nominal 0.95; the drift term covers in 86/90 replicates, estimates ranging 0.08–0.45). The interaction <code>gamma</code> is recovered cleanly: −0.005 at <code>none</code>, 0.82 at <code>moderate</code> (true 0.8), 1.61 at <code>strong</code> (true 1.6) — the planted signal is present in the training-view data the models actually fit.</p>
 <p>Baseline-hazard recovery compares the pipeline’s grouped-data (cloglog) baseline estimator (<code>R/breslow.R</code>, adopted under #7.3 in place of Breslow increments) at the DGP-scaled zero profile against the true Weibull cumulative baseline <span class="math inline">\((h/\text{scale})^{\text{shape}}\)</span>:</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>bl <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(baseline_recovery_table)</span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">aggregate</span>(ratio <span class="sc">~</span> horizon, <span class="at">data =</span> bl, mean), <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Baseline cumulative-hazard recovery ratio (estimated / true Weibull), mean over scenarios"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Baseline cumulative-hazard recovery ratio (estimated / true Weibull), mean over scenarios</caption>
@@ -539,10 +595,13 @@ $log_card_spend
 <p>The ratio averages 0.890–0.900 across horizons (range 0.74–1.04 across replicates): the discrete-time training-view baseline still understates the continuous Weibull baseline by ~11% — the residual grouping + Month-48 calendar-censoring effect, improved from ≈0.87 under Breslow increments. Tie <em>treatment</em> for beta is immaterial by contrast: at <code>c30_none_r01</code>, Efron-vs-Breslow coefficients differ by at most 0.009 (utilization, raw scale) and the resulting baselines by ≤1.1% (<code>ties_coef_table</code> / <code>ties_baseline_table</code> targets), so the pipeline keeps Efron beta estimation; the grouped-data baseline estimator is the change that matters, and its effect on headline metrics is ≤0.0001 AUC.</p>
 <p>Prepayment recovery (cause-specific Cox on the training split, covariates on the DGP’s raw centred scales):</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>pp <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(prepay_recovery_table)</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>pp_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(estimate, se, true_value, covers) <span class="sc">~</span> term, <span class="at">data =</span> pp, mean)</span>
 <span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(pp_tab, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Prepayment coefficient recovery, mean over scenario-replicates (true: int_rate 0.045, utilization -0.6, bureau_score 0.0025)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Prepayment coefficient recovery, mean over scenario-replicates (true: int_rate 0.045, utilization -0.6, bureau_score 0.0025)</caption>
@@ -583,6 +642,8 @@ $log_card_spend
 </div>
 <p>Biases are −0.002 / −0.009 / −0.0000 with coverage 260/270 — the covariate-dependent prepayment mechanism is recoverable from the training view.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>fm <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(flag_mechanism_table)</span>
 <span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>fm36 <span class="ot">&lt;-</span> fm[fm<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">36</span> <span class="sc">&amp;</span> fm<span class="sc">$</span>nonlinearity_level <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"none"</span>, <span class="st">"strong"</span>), ]</span>
 <span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
@@ -590,6 +651,7 @@ $log_card_spend
 <span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">data =</span> fm36, mean),</span>
 <span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Mechanism check at h=36: mean prediction vs observed prevalence by planted-flag group (mean over scenarios)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Mechanism check at h=36: mean prediction vs observed prevalence by planted-flag group (mean over scenarios)</caption>
@@ -670,6 +732,8 @@ $log_card_spend
 <p>Each of the 9 design cells is simulated with 10 independent seeds (10,000 loans each). Paired-contrast inference (Results report) uses a factorial model: per contrast x horizon x nonlinearity level, the estimate is the equal-weight marginal mean over censoring cells with SE from pooled within-cell replicate variation — seed noise and design effects are thus separated, instead of the retired scenario-cluster t over 9 heterogeneous cells. Multiplicity policy: the 11 prespecified contrasts x 3 levels are Holm-adjusted within each horizon x metric family in the factorial table; exact sign tests over replicate units accompany them, and loan-level DeLong intervals are exploratory.</p>
 <p>Achieved minimum detectable effects (80% power, two-sided <span class="math inline">\(\alpha = 0.05\)</span>) for the headline contrasts at h=36, from replicate variation:</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>mde <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(mde_table)</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>mde36 <span class="ot">&lt;-</span> mde[mde<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">36</span> <span class="sc">&amp;</span></span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  mde<span class="sc">$</span>contrast <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"XGB binary (code0) - LR (code0)"</span>,</span>
@@ -678,6 +742,7 @@ $log_card_spend
 <span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"CoxPH - LR (code0)"</span>), ]</span>
 <span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(mde36, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Achieved MDE80 (AUC) at h=36 from replicate variation, marginal over censoring cells"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Achieved MDE80 (AUC) at h=36 from replicate variation, marginal over censoring cells</caption>
@@ -833,11 +898,17 @@ $log_card_spend
 <section id="provenance" class="level2">
 <h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, <span class="fu">git_commit_hash</span>(), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Git commit: 6c8e32fcf89d7c83d811b9e3b661d299d265791f </code></pre>
+<pre><code>Git commit: 20fa7216bcb644f068dd617503b968601a712525 </code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>R version 4.5.3 (2026-03-11 ucrt)
 Platform: x86_64-w64-mingw32/x64

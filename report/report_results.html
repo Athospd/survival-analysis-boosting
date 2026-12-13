@@ -80,10 +80,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 </head>
 
-<body class="fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
-
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Contents</h2>
+   
+  <ul>
+  <li><a href="#results" id="toc-results" class="nav-link active" data-scroll-target="#results">Results</a>
+  <ul class="collapse">
+  <li><a href="#per-horizon-headline-tables" id="toc-per-horizon-headline-tables" class="nav-link" data-scroll-target="#per-horizon-headline-tables">Per-horizon headline tables</a></li>
+  <li><a href="#competing-risks-crude-cif-vs-net-risk" id="toc-competing-risks-crude-cif-vs-net-risk" class="nav-link" data-scroll-target="#competing-risks-crude-cif-vs-net-risk">Competing risks: crude CIF vs net risk</a></li>
+  <li><a href="#summary-across-horizons-and-the-scenario-grid" id="toc-summary-across-horizons-and-the-scenario-grid" class="nav-link" data-scroll-target="#summary-across-horizons-and-the-scenario-grid">Summary across horizons and the scenario grid</a></li>
+  <li><a href="#paired-contrasts-the-hypothesis-decomposition" id="toc-paired-contrasts-the-hypothesis-decomposition" class="nav-link" data-scroll-target="#paired-contrasts-the-hypothesis-decomposition">Paired contrasts (the hypothesis decomposition)</a></li>
+  <li><a href="#paired-confidence-intervals" id="toc-paired-confidence-intervals" class="nav-link" data-scroll-target="#paired-confidence-intervals">Paired confidence intervals</a></li>
+  <li><a href="#calibration-and-the-label-construction-artefact" id="toc-calibration-and-the-label-construction-artefact" class="nav-link" data-scroll-target="#calibration-and-the-label-construction-artefact">Calibration and the label-construction artefact</a></li>
+  <li><a href="#unseasoned-vintage-slice" id="toc-unseasoned-vintage-slice" class="nav-link" data-scroll-target="#unseasoned-vintage-slice">Unseasoned-vintage slice</a></li>
+  <li><a href="#oracle-gap" id="toc-oracle-gap" class="nav-link" data-scroll-target="#oracle-gap">Oracle gap</a></li>
+  <li><a href="#appendix-per-cell-means" id="toc-appendix-per-cell-means" class="nav-link" data-scroll-target="#appendix-per-cell-means">Appendix: per-cell means</a></li>
+  <li><a href="#provenance" id="toc-provenance" class="nav-link" data-scroll-target="#provenance">Provenance</a></li>
+  </ul></li>
+  </ul>
+</nav>
+</div>
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
@@ -109,6 +129,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h1>Results</h1>
 <p>All numbers come from the <code>metrics_table</code> target (4320 rows: 90 scenario-replicates (9 cells x 10 seeds) x applicable model x variant x 4 horizons), scored on the shared Month-84 test population. Means below average over scenarios unless stated. The oracle is a reference column, not a competitor.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_source</span>()</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -117,15 +139,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>metrics<span class="sc">$</span>combo <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(metrics<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"n/a"</span>,</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                        metrics<span class="sc">$</span>model,</span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>                        <span class="fu">paste</span>(metrics<span class="sc">$</span>model, metrics<span class="sc">$</span>variant, <span class="at">sep =</span> <span class="st">" | "</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 <section id="per-horizon-headline-tables" class="level2">
 <h2 class="anchored" data-anchor-id="per-horizon-headline-tables">Per-horizon headline tables</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>auc_h <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(auc <span class="sc">~</span> combo <span class="sc">+</span> horizon, <span class="at">data =</span> metrics, mean)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>auc_wide <span class="ot">&lt;-</span> <span class="fu">reshape</span>(auc_h, <span class="at">idvar =</span> <span class="st">"combo"</span>, <span class="at">timevar =</span> <span class="st">"horizon"</span>, <span class="at">direction =</span> <span class="st">"wide"</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(auc_wide) <span class="ot">&lt;-</span> <span class="fu">sub</span>(<span class="st">"auc</span><span class="sc">\\</span><span class="st">."</span>, <span class="st">"h"</span>, <span class="fu">colnames</span>(auc_wide))</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(auc_wide, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Mean AUC by horizon (averaged over scenario-replicates)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Mean AUC by horizon (averaged over scenario-replicates)</caption>
@@ -226,11 +252,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>brier_h <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(brier <span class="sc">~</span> combo <span class="sc">+</span> horizon, <span class="at">data =</span> metrics, mean)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>brier_wide <span class="ot">&lt;-</span> <span class="fu">reshape</span>(brier_h, <span class="at">idvar =</span> <span class="st">"combo"</span>, <span class="at">timevar =</span> <span class="st">"horizon"</span>, <span class="at">direction =</span> <span class="st">"wide"</span>)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(brier_wide) <span class="ot">&lt;-</span> <span class="fu">sub</span>(<span class="st">"brier</span><span class="sc">\\</span><span class="st">."</span>, <span class="st">"h"</span>, <span class="fu">colnames</span>(brier_wide))</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(brier_wide, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Mean Brier score by horizon (lower is better)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Mean Brier score by horizon (lower is better)</caption>
@@ -334,12 +363,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>Reading guide: rankings (AUC) are tightly bunched — every fitted model sits within ~0.007 AUC of the oracle at most horizons. Raw Brier separates the label-construction variants far more than the algorithms, but that gap is mostly a <strong>base-rate artefact</strong> (issue #5): <code>exclude</code> training drops ambiguous non-defaults, inflating its training prevalence (at h=36 it targets mean prediction 0.374–0.564 vs 0.295 test prevalence), while <code>code0</code> understates it (0.137–0.299 vs the same prevalence; much of the latter gap is the exogenous vintage drift — see the Calibration section). Intercept-only recalibration to test prevalence removes most of the raw Brier gap (see Calibration section below), so the gap is predominantly a base-rate artefact. It is not purely one by construction: DGP v3 prepayment is covariate-dependent, so <code>exclude</code> also selects on covariates that predict default; that any residual conditional-risk distortion is second-order (~0.002–0.004 after recalibration) is an empirical finding in this DGP, not a logical implication. Survival <em>net-risk</em> probabilities carry a separate structural Brier penalty under this crude-incidence coding, most visible at h=36; the crude-CIF variants below remove that penalty by construction.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(auc_h, <span class="fu">aes</span>(horizon, auc, <span class="at">colour =</span> combo)) <span class="sc">+</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">y =</span> <span class="st">"Mean AUC"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>,</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"AUC by horizon (binary code0/exclude, survival, oracle)"</span>) <span class="sc">+</span></span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -353,11 +385,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="competing-risks-crude-cif-vs-net-risk">Competing risks: crude CIF vs net risk</h2>
 <p>The <code>*_crude</code> variants (cause-specific hazards for default and prepayment combined by Aalen–Johansen into the crude cumulative incidence) target the same estimand as the binary ground truth, removing the net-risk Brier penalty discussed above:</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>crude_tbl <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, brier) <span class="sc">~</span> combo <span class="sc">+</span> censoring_rate,</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>                       <span class="at">data =</span> metrics[<span class="fu">grepl</span>(<span class="st">"crude|coxph|xgboost_survival"</span>, metrics<span class="sc">$</span>model) <span class="sc">&amp;</span></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>                                        metrics<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"n/a"</span>, ], mean)</span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(crude_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Net vs crude survival variants by censoring rate (all horizons)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Net vs crude survival variants by censoring rate (all horizons)</caption>
@@ -463,9 +498,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>h36 <span class="ot">&lt;-</span> metrics[metrics<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">36</span> <span class="sc">&amp;</span> metrics<span class="sc">$</span>variant <span class="sc">==</span> <span class="st">"n/a"</span>, ]</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, brier) <span class="sc">~</span> combo <span class="sc">+</span> censoring_rate, <span class="at">data =</span> h36, mean),</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">digits =</span> <span class="dv">4</span>, <span class="at">caption =</span> <span class="st">"Net vs crude at h=36 by censoring rate"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Net vs crude at h=36 by censoring rate</caption>
@@ -595,9 +633,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="summary-across-horizons-and-the-scenario-grid" class="level2">
 <h2 class="anchored" data-anchor-id="summary-across-horizons-and-the-scenario-grid">Summary across horizons and the scenario grid</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>summary_tbl <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, ks, brier, lift10) <span class="sc">~</span> combo, <span class="at">data =</span> metrics, mean)</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(summary_tbl, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Overall means by model x variant"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Overall means by model x variant</caption>
@@ -698,6 +739,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>by_nonlin <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(auc <span class="sc">~</span> combo <span class="sc">+</span> nonlinearity_level, <span class="at">data =</span> metrics, mean)</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(by_nonlin, <span class="fu">aes</span>(combo, auc, <span class="at">fill =</span> nonlinearity_level)) <span class="sc">+</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">position =</span> <span class="fu">position_dodge</span>()) <span class="sc">+</span></span>
@@ -705,6 +748,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Mean AUC"</span>, <span class="at">fill =</span> <span class="st">"nonlinearity"</span>,</span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"AUC by nonlinearity level"</span>) <span class="sc">+</span></span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -712,9 +756,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </figure>
 </div>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>by_cens <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(auc <span class="sc">~</span> combo <span class="sc">+</span> censoring_rate, <span class="at">data =</span> metrics, mean)</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(by_cens, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Mean AUC by prepayment/censoring rate"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Mean AUC by prepayment/censoring rate</caption>
@@ -916,9 +963,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="paired-contrasts-the-hypothesis-decomposition">Paired contrasts (the hypothesis decomposition)</h2>
 <p>Differences are paired at the scenario-replicate x horizon level (360 pairs: identical ground truth), so they remove scenario difficulty variation. SD and win counts show how noisy each contrast is.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>pd <span class="ot">&lt;-</span> <span class="fu">paired_auc_differences</span>(metrics, params)</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(pd, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Paired AUC differences (positive favours the first-listed model)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Paired AUC differences (positive favours the first-listed model)</caption>
@@ -1040,6 +1090,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Variant effect within each binary model (balanced grid: mean-of-differences</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"># equals difference of means over the same 36 scenario-horizon groups).</span></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>variant_tbl <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">c</span>(<span class="st">"logistic_regression"</span>, <span class="st">"xgboost_binary"</span>), <span class="cf">function</span>(mdl) {</span>
@@ -1056,6 +1108,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>}))</span>
 <span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(variant_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Label-construction variant effect (code0 minus exclude)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Label-construction variant effect (code0 minus exclude)</caption>
@@ -1103,10 +1156,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="paired-confidence-intervals">Paired confidence intervals</h2>
 <p>DeLong intervals for AUC differences and paired SEs for Brier differences were computed per scenario-replicate x horizon (<code>intervals_table</code>, 3960 rows), then summarised with a factorial model (issue #6): per contrast x horizon x nonlinearity level, the estimate is the equal-weight marginal mean over the three censoring cells, with SE from the pooled within-cell variation across the 10 Monte Carlo seeds per cell (the replicate is the sampling unit). Exact sign tests over replicate units and Holm-adjusted p-values (within each horizon x metric family: 11 contrasts x 3 levels) are included; loan-level intervals remain exploratory. The retired scenario-cluster t pooled the 9 design cells as if exchangeable replicates, conflating design heterogeneity with sampling error:</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>intervals <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(intervals_table)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>cs <span class="ot">&lt;-</span> <span class="fu">factorial_summary</span>(intervals, targets<span class="sc">::</span><span class="fu">tar_read</span>(scenario_grid))</span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(cs, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Factorial 95% CIs for paired AUC/Brier differences (marginal over censoring cells, by nonlinearity level)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Factorial 95% CIs for paired AUC/Brier differences (marginal over censoring cells, by nonlinearity level)</caption>
@@ -3937,6 +3993,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="calibration-and-the-label-construction-artefact">Calibration and the label-construction artefact</h2>
 <p><code>metrics_table</code> now carries <code>mean_pred</code>, <code>log_loss</code>, <code>null_brier</code> (intercept-only Brier at test prevalence), calibration intercept/ slope (logistic recalibration <code>y ~ logit(p)</code>), and <code>brier_recal</code> (Brier after an intercept-only shift matching test prevalence — a diagnostic that removes the base-rate component; it uses test labels, so it bounds deployable recalibration gains):</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>bin_cal <span class="ot">&lt;-</span> metrics[metrics<span class="sc">$</span>model <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"logistic_regression"</span>, <span class="st">"xgboost_binary"</span>), ]</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>cal_tbl <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cbind</span>(mean_pred, prevalence, brier, brier_recal, null_brier, log_loss,</span>
@@ -3945,6 +4003,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(cal_tbl, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Binary-model calibration by variant x horizon (scenario-averaged)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Binary-model calibration by variant x horizon (scenario-averaged)</caption>
@@ -4188,10 +4247,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>cal36 <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(mean_pred, prevalence, calib_intercept) <span class="sc">~</span> model <span class="sc">+</span> variant,</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>                   <span class="at">data =</span> metrics[metrics<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">36</span>, ], mean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>preds_cal <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(all_predictions)</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>truth_cal <span class="ot">&lt;-</span> <span class="fu">make_eval_truth</span>(targets<span class="sc">::</span><span class="fu">tar_read</span>(evaluation_test_all), params<span class="sc">$</span>horizons)</span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>rel <span class="ot">&lt;-</span> <span class="fu">merge</span>(</span>
@@ -4207,6 +4271,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Mean predicted probability (decile bin)"</span>, <span class="at">y =</span> <span class="st">"Observed default rate"</span>,</span>
 <span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>       <span class="at">colour =</span> <span class="cn">NULL</span>, <span class="at">title =</span> <span class="st">"Reliability at h=36 (binary code0 models, pooled replicates)"</span>) <span class="sc">+</span></span>
 <span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -4222,6 +4287,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="unseasoned-vintage-slice">Unseasoned-vintage slice</h2>
 <p>Test loans originated in months 37–48 have only 0–11 months of follow-up when the model is trained/scored at Month 48. Splitting the test cohort into early (37–42) and late/unseasoned (43–48) vintages and re-scoring the same predictions on each slice (scenario-averaged):</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>preds <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(all_predictions)</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>ev_test <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(evaluation_test_all)</span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> targets<span class="sc">::</span><span class="fu">tar_read</span>(scenario_grid)</span>
@@ -4239,6 +4306,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>slice_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, brier) <span class="sc">~</span> slice <span class="sc">+</span> combo <span class="sc">+</span> horizon, <span class="at">data =</span> slices, mean)</span>
 <span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(slice_tab[slice_tab<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">12</span>, ], <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Unseasoned slice at h=12 (scenario-averaged)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Unseasoned slice at h=12 (scenario-averaged)</caption>
@@ -4430,8 +4498,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(slice_tab[slice_tab<span class="sc">$</span>horizon <span class="sc">==</span> <span class="dv">36</span>, ], <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Unseasoned slice at h=36 (scenario-averaged)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Unseasoned slice at h=36 (scenario-averaged)</caption>
@@ -4655,6 +4726,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="oracle-gap" class="level2">
 <h2 class="anchored" data-anchor-id="oracle-gap">Oracle gap</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>oracle_means <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(auc <span class="sc">~</span> horizon, <span class="at">data =</span> metrics[metrics<span class="sc">$</span>model <span class="sc">==</span> <span class="st">"oracle"</span>, ], mean)</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>gap_tbl <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">unique</span>(metrics<span class="sc">$</span>combo), <span class="cf">function</span>(cb) {</span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  sub <span class="ot">&lt;-</span> metrics[metrics<span class="sc">$</span>combo <span class="sc">==</span> cb, ]</span>
@@ -4663,6 +4736,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>}))</span>
 <span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(gap_tbl, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Mean AUC gap to oracle by combo (positive = room left on the table)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Mean AUC gap to oracle by combo (positive = room left on the table)</caption>
@@ -4731,10 +4805,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="appendix-per-cell-means">Appendix: per-cell means</h2>
 <p>Cell-level (censoring x nonlinearity) means over the 10 seeds per cell. The full replicate-level values are the <code>metrics_table</code> target (one row per scenario-replicate x combo x horizon).</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>cell_tab <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(auc, brier) <span class="sc">~</span> censoring_rate <span class="sc">+</span> nonlinearity_level <span class="sc">+</span> combo <span class="sc">+</span> horizon,</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>                      <span class="at">data =</span> metrics, mean)</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(cell_tab, <span class="at">digits =</span> <span class="dv">4</span>,</span>
 <span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Per-cell mean AUC/Brier by combo x horizon (10 seeds averaged per cell)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Per-cell mean AUC/Brier by combo x horizon (10 seeds averaged per cell)</caption>
@@ -8221,11 +8298,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="provenance" class="level2">
 <h2 class="anchored" data-anchor-id="provenance">Provenance</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Git commit:"</span>, <span class="fu">git_commit_hash</span>(), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Git commit: 6c8e32fcf89d7c83d811b9e3b661d299d265791f </code></pre>
+<pre><code>Git commit: 20fa7216bcb644f068dd617503b968601a712525 </code></pre>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sessionInfo</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>R version 4.5.3 (2026-03-11 ucrt)
 Platform: x86_64-w64-mingw32/x64
